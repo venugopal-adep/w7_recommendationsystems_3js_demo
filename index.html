@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendation Systems - Interactive Learning Hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .hero {
+            text-align: center;
+            padding: 60px 20px 40px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .hero h1 {
+            font-size: 3.5em;
+            font-weight: 900;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+        
+        @keyframes titleGlow {
+            0% { 
+                filter: brightness(1) drop-shadow(0 0 20px rgba(255, 107, 107, 0.3));
+            }
+            100% { 
+                filter: brightness(1.5) drop-shadow(0 0 40px rgba(72, 219, 251, 0.6));
+            }
+        }
+        
+        .hero p {
+            font-size: 1.3em;
+            color: #e0e0e0;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .hero .subtitle {
+            font-size: 1.1em;
+            color: #b0b0b0;
+            font-style: italic;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .intro-section {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05));
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 50px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .intro-section h2 {
+            font-size: 2.2em;
+            color: #feca57;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .intro-section p {
+            font-size: 1.15em;
+            line-height: 1.8;
+            color: #e0e0e0;
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto 20px;
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .section-header h2 {
+            font-size: 2.5em;
+            color: #feca57;
+            margin-bottom: 10px;
+        }
+        
+        .section-header p {
+            font-size: 1.2em;
+            color: #cccccc;
+        }
+        
+        .demos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .demo-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.05));
+            border-radius: 20px;
+            padding: 35px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .demo-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--card-color), transparent);
+        }
+        
+        .demo-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            transition: all 0.8s ease;
+            opacity: 0;
+        }
+        
+        .demo-card:hover::after {
+            opacity: 1;
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+        
+        .demo-card:hover {
+            transform: translateY(-15px) scale(1.03);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            border-color: var(--card-color);
+        }
+        
+        .demo-card.fundamentals { --card-color: #ff6b6b; }
+        .demo-card.algorithms { --card-color: #48dbfb; }
+        .demo-card.advanced { --card-color: #feca57; }
+        .demo-card.hybrid { --card-color: #ff9ff3; }
+        
+        .demo-number {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: var(--card-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: 900;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .demo-icon {
+            font-size: 3.5em;
+            margin-bottom: 20px;
+            display: block;
+            text-align: center;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .demo-card h3 {
+            font-size: 1.6em;
+            margin-bottom: 15px;
+            color: var(--card-color);
+            text-align: center;
+        }
+        
+        .demo-card p {
+            line-height: 1.7;
+            color: #e0e0e0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .demo-topics {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .demo-topics ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .demo-topics li {
+            padding: 8px 0;
+            color: #cccccc;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .demo-topics li:last-child {
+            border-bottom: none;
+        }
+        
+        .demo-topics li::before {
+            content: '✓ ';
+            color: var(--card-color);
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .demo-btn {
+            display: block;
+            width: 100%;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(45deg, var(--card-color), rgba(255, 255, 255, 0.2));
+            color: white;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .demo-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+        
+        .difficulty {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        .difficulty.beginner { color: #48dbfb; border: 2px solid #48dbfb; }
+        .difficulty.intermediate { color: #feca57; border: 2px solid #feca57; }
+        .difficulty.advanced { color: #ff6b6b; border: 2px solid #ff6b6b; }
+        
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+            margin-top: 60px;
+        }
+        
+        .footer p {
+            color: #cccccc;
+            font-size: 1.1em;
+            margin: 10px 0;
+        }
+        
+        .footer a {
+            color: #48dbfb;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .footer a:hover {
+            color: #feca57;
+            text-shadow: 0 0 10px rgba(254, 202, 87, 0.5);
+        }
+        
+        .learning-path {
+            background: linear-gradient(135deg, rgba(72, 219, 251, 0.2), rgba(102, 126, 234, 0.2));
+            border-radius: 20px;
+            padding: 30px;
+            margin: 40px 0;
+            border: 2px solid rgba(72, 219, 251, 0.3);
+        }
+        
+        .learning-path h3 {
+            font-size: 2em;
+            color: #48dbfb;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .learning-path ol {
+            list-style: none;
+            counter-reset: learning-counter;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .learning-path li {
+            counter-increment: learning-counter;
+            padding: 15px 20px 15px 60px;
+            margin: 15px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .learning-path li:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(10px);
+        }
+        
+        .learning-path li::before {
+            content: counter(learning-counter);
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(45deg, #48dbfb, #667eea);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.2em;
+        }
+        
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2em;
+            }
+            
+            .hero p {
+                font-size: 1em;
+            }
+            
+            .demos-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .demo-card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1>🎯 Recommendation Systems</h1>
+        <p>Interactive Learning Hub - From Fundamentals to Advanced Algorithms</p>
+        <p class="subtitle">Explore, Learn, and Master Recommendation System Techniques</p>
+        <p style="font-size: 1.15em; color: #feca57; font-weight: 600; margin-top: 20px;">
+            👨‍💻 Developed by: <span style="color: #48dbfb;">Venugopal Adep</span>
+        </p>
+    </div>
+    
+    <div class="container">
+        <div class="section-header">
+            <h2>🎓 Interactive Demos</h2>
+            <p>Click on any card to start your learning experience</p>
+        </div>
+        
+        <div class="demos-grid">
+            <!-- Demo 1: Recommendation Concepts -->
+            <div class="demo-card fundamentals" onclick="window.location.href='recommendation_concepts_demo.html'">
+                <div class="demo-number">1</div>
+                <div class="demo-icon">🎯</div>
+                <h3>Recommendation Concepts</h3>
+                <p>Foundation concepts, user-item interactions, and why recommendation systems matter</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Core principles of recommendations</li>
+                        <li>Real-world platform examples</li>
+                        <li>Interactive simulations</li>
+                    </ul>
+                </div>
+                <span class="difficulty beginner">Beginner Friendly</span>
+                <br><br>
+                <a href="recommendation_concepts_demo.html" class="demo-btn">Start Learning →</a>
+            </div>
+            
+            <!-- Demo 2: Popularity-Based -->
+            <div class="demo-card fundamentals" onclick="window.location.href='popularity_based_demo.html'">
+                <div class="demo-number">2</div>
+                <div class="demo-icon">📊</div>
+                <h3>Popularity-Based Systems</h3>
+                <p>Learn the simplest recommendation approach using global popularity metrics</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Trending items & bestsellers</li>
+                        <li>View count & rating analysis</li>
+                        <li>Cold-start solutions</li>
+                    </ul>
+                </div>
+                <span class="difficulty beginner">Beginner Friendly</span>
+                <br><br>
+                <a href="popularity_based_demo.html" class="demo-btn">Explore Now →</a>
+            </div>
+            
+            <!-- Demo 3: Similarity Measures -->
+            <div class="demo-card fundamentals" onclick="window.location.href='similarity_measures_demo.html'">
+                <div class="demo-number">3</div>
+                <div class="demo-icon">📏</div>
+                <h3>Similarity Measures</h3>
+                <p>Master different distance metrics: Cosine, Euclidean, Pearson, and Jaccard</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Visual similarity comparisons</li>
+                        <li>Interactive metric calculator</li>
+                        <li>When to use each measure</li>
+                    </ul>
+                </div>
+                <span class="difficulty beginner">Beginner Friendly</span>
+                <br><br>
+                <a href="similarity_measures_demo.html" class="demo-btn">Learn Metrics →</a>
+            </div>
+            
+            <!-- Demo 4: KNN Algorithm 3D -->
+            <div class="demo-card algorithms" onclick="window.location.href='knn_algorithm_3d_demo.html'">
+                <div class="demo-number">4</div>
+                <div class="demo-icon">🎲</div>
+                <h3>KNN Algorithm in 3D</h3>
+                <p>Visualize K-Nearest Neighbors algorithm with interactive 3D demonstrations</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>3D neighborhood visualization</li>
+                        <li>K-value impact analysis</li>
+                        <li>Distance-based predictions</li>
+                    </ul>
+                </div>
+                <span class="difficulty intermediate">Intermediate</span>
+                <br><br>
+                <a href="knn_algorithm_3d_demo.html" class="demo-btn">Visualize 3D →</a>
+            </div>
+            
+            <!-- Demo 5: Collaborative Filtering -->
+            <div class="demo-card algorithms" onclick="window.location.href='collaborative_filtering_demo.html'">
+                <div class="demo-number">5</div>
+                <div class="demo-icon">👥</div>
+                <h3>Collaborative Filtering</h3>
+                <p>User-based and item-based filtering with interactive rating matrices</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>User-user similarity</li>
+                        <li>Item-item similarity</li>
+                        <li>Rating prediction techniques</li>
+                    </ul>
+                </div>
+                <span class="difficulty intermediate">Intermediate</span>
+                <br><br>
+                <a href="collaborative_filtering_demo.html" class="demo-btn">Try Filtering →</a>
+            </div>
+            
+            <!-- Demo 6: Matrix Factorization -->
+            <div class="demo-card advanced" onclick="window.location.href='matrix_factorization_demo.html'">
+                <div class="demo-number">6</div>
+                <div class="demo-icon">🔢</div>
+                <h3>Matrix Factorization</h3>
+                <p>SVD and latent factor models for powerful recommendations</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Singular Value Decomposition</li>
+                        <li>Latent feature discovery</li>
+                        <li>Dimensionality reduction</li>
+                    </ul>
+                </div>
+                <span class="difficulty advanced">Advanced</span>
+                <br><br>
+                <a href="matrix_factorization_demo.html" class="demo-btn">Deep Dive →</a>
+            </div>
+            
+            <!-- Demo 7: Clustering Recommendation -->
+            <div class="demo-card advanced" onclick="window.location.href='clustering_recommendation_demo.html'">
+                <div class="demo-number">7</div>
+                <div class="demo-icon">🎨</div>
+                <h3>Clustering-Based Systems</h3>
+                <p>Group similar users/items using K-means and hierarchical clustering</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>User segmentation</li>
+                        <li>Cluster-based recommendations</li>
+                        <li>Scalability benefits</li>
+                    </ul>
+                </div>
+                <span class="difficulty advanced">Advanced</span>
+                <br><br>
+                <a href="clustering_recommendation_demo.html" class="demo-btn">Cluster Now →</a>
+            </div>
+            
+            <!-- Demo 8: Co-Clustering -->
+            <div class="demo-card advanced" onclick="window.location.href='coclustering_recommendation_demo.html'">
+                <div class="demo-number">8</div>
+                <div class="demo-icon">🔗</div>
+                <h3>Co-Clustering Systems</h3>
+                <p>Simultaneously cluster users and items for enhanced recommendations</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Bi-clustering techniques</li>
+                        <li>User-item co-grouping</li>
+                        <li>Sparse data handling</li>
+                    </ul>
+                </div>
+                <span class="difficulty advanced">Advanced</span>
+                <br><br>
+                <a href="coclustering_recommendation_demo.html" class="demo-btn">Explore Co-Clustering →</a>
+            </div>
+            
+            <!-- Demo 9: Content-Based -->
+            <div class="demo-card algorithms" onclick="window.location.href='content_based_recommendation_demo.html'">
+                <div class="demo-number">9</div>
+                <div class="demo-icon">📝</div>
+                <h3>Content-Based Systems</h3>
+                <p>Recommend items based on features and user preferences</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Feature extraction & profiles</li>
+                        <li>TF-IDF and text analysis</li>
+                        <li>Item attribute matching</li>
+                    </ul>
+                </div>
+                <span class="difficulty intermediate">Intermediate</span>
+                <br><br>
+                <a href="content_based_recommendation_demo.html" class="demo-btn">Analyze Content →</a>
+            </div>
+            
+            <!-- Demo 10: Hybrid Systems -->
+            <div class="demo-card hybrid" onclick="window.location.href='hybrid_recommendation_demo.html'">
+                <div class="demo-number">10</div>
+                <div class="demo-icon">🚀</div>
+                <h3>Hybrid Recommendation Systems</h3>
+                <p>Combine multiple techniques for state-of-the-art recommendations</p>
+                <div class="demo-topics">
+                    <ul>
+                        <li>Weighted hybrid approaches</li>
+                        <li>Switching & cascade methods</li>
+                        <li>Real-world implementations</li>
+                    </ul>
+                </div>
+                <span class="difficulty advanced">Advanced</span>
+                <br><br>
+                <a href="hybrid_recommendation_demo.html" class="demo-btn">Master Hybrids →</a>
+            </div>
+        </div>
+        
+        <div class="intro-section" style="margin-top: 60px;">
+            <h2>📚 Welcome to Your Learning Journey</h2>
+            <p>
+                Dive deep into the world of recommendation systems with 10 comprehensive, interactive demos. 
+                Each module is designed to help you understand the theory, visualize the algorithms, 
+                and experience real-world applications.
+            </p>
+            <p>
+                From basic concepts to advanced hybrid systems, this collection covers everything you need 
+                to build and understand modern recommendation engines used by Netflix, Amazon, YouTube, and more.
+            </p>
+        </div>
+        
+        <div class="learning-path">
+            <h3>🗺️ Recommended Learning Path</h3>
+            <ol>
+                <li><strong>Start with Concepts</strong> - Understand what recommendation systems are and why they matter</li>
+                <li><strong>Learn Basic Approaches</strong> - Popularity-based and similarity measures</li>
+                <li><strong>Explore Algorithms</strong> - KNN and collaborative filtering techniques</li>
+                <li><strong>Advanced Methods</strong> - Matrix factorization and clustering</li>
+                <li><strong>Specialized Systems</strong> - Content-based and co-clustering approaches</li>
+                <li><strong>Master Hybrid Systems</strong> - Combine multiple techniques for best results</li>
+            </ol>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>🎓 <strong>Interactive Recommendation Systems Learning Hub</strong></p>
+        <p>Built for learners, by learners | Explore, Practice, Master</p>
+        <p>💡 <em>Each demo includes interactive visualizations, real-world examples, and hands-on experiences</em></p>
+        <br>
+        <p>📖 <a href="https://github.com" target="_blank">View on GitHub</a> | 
+           📚 <a href="https://github.com" target="_blank">Documentation</a> | 
+           ⭐ <a href="https://github.com" target="_blank">Star this Project</a></p>
+    </div>
+    
+    <script>
+        // Add smooth scroll behavior
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+        
+        // Add animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animation = 'fadeIn 0.8s ease-out forwards';
+                }
+            });
+        }, observerOptions);
+        
+        document.querySelectorAll('.demo-card').forEach(card => {
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

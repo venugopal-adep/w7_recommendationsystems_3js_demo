@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>k-Nearest Neighbors Algorithm - 3D Interactive Demo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow-x: hidden;
+            color: white;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 20px 25px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+            background: linear-gradient(45deg, #fff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(167, 139, 250, 0.5);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            padding: 20px;
+            min-height: calc(100vh - 120px);
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: calc(100vh - 140px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .controls-panel {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            height: fit-content;
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        .controls-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .controls-panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .controls-panel::-webkit-scrollbar-thumb {
+            background: rgba(167, 139, 250, 0.5);
+            border-radius: 10px;
+        }
+
+        .controls-panel::-webkit-scrollbar-thumb:hover {
+            background: rgba(167, 139, 250, 0.7);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group h3 {
+            margin-bottom: 12px;
+            font-size: 1.2em;
+            color: #a78bfa;
+            font-weight: 600;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .slider-container:last-child {
+            margin-bottom: 0;
+        }
+
+        .slider-container label {
+            width: 100%;
+            font-size: 0.95em;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #a78bfa, #fff);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #a78bfa, #fff);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(167, 139, 250, 0.5);
+            border: none;
+        }
+
+        .value-display {
+            min-width: 40px;
+            text-align: center;
+            font-size: 1em;
+            font-weight: bold;
+            color: #a78bfa;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 0.95em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #a78bfa, #8b5cf6);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .info-panel {
+            grid-column: 1 / -1;
+            padding: 25px 30px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .info-panel h2 {
+            font-size: 1.6em;
+            margin-bottom: 18px;
+            color: #a78bfa;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(167, 139, 250, 0.3);
+        }
+
+        .info-card h4 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .info-card p {
+            line-height: 1.5;
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85em;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            box-shadow: 0 0 8px currentColor;
+            flex-shrink: 0;
+        }
+
+        .stats-display {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #a78bfa;
+            font-size: 0.85em;
+        }
+
+        .stat-value {
+            font-family: 'Courier New', monospace;
+            color: #10b981;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        #recommendation-result {
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(139, 92, 246, 0.2));
+            border-radius: 10px;
+            border: 2px solid rgba(167, 139, 250, 0.5);
+            font-size: 0.9em;
+            text-align: center;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.5;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .calculating {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+
+            .controls-panel {
+                max-height: none;
+            }
+
+            #canvas-container {
+                min-height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 k-Nearest Neighbors Algorithm</h1>
+        <p>Interactive 3D Visualization - Based on Similarity</p>
+    </div>
+
+    <div class="main-container">
+        <div id="canvas-container"></div>
+
+        <div class="controls-panel">
+            <div class="control-group">
+                <h3>⚙️ Parameters</h3>
+                <div class="slider-container">
+                    <label for="k-slider">Number of Neighbors (k):</label>
+                    <div class="slider-row">
+                        <input type="range" id="k-slider" class="slider" min="1" max="15" value="5">
+                        <span class="value-display" id="k-value">5</span>
+                    </div>
+                </div>
+                <div class="slider-container">
+                    <label for="items-slider">Training Items:</label>
+                    <div class="slider-row">
+                        <input type="range" id="items-slider" class="slider" min="20" max="100" value="50" step="10">
+                        <span class="value-display" id="items-value">50</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>🎬 Actions</h3>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="add-test-btn">📍 Add Test Item</button>
+                    <button class="btn btn-secondary" id="find-neighbors-btn">🔍 Find k Neighbors</button>
+                    <button class="btn btn-secondary" id="recommend-btn">✨ Recommend</button>
+                    <button class="btn btn-danger" id="reset-btn">🔄 Reset</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>📊 Statistics</h3>
+                <div class="stats-display">
+            <div class="stat-row">
+                <span class="stat-label">Training Items:</span>
+                <span class="stat-value" id="stat-training">50</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Test Items:</span>
+                <span class="stat-value" id="stat-test">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Current k Value:</span>
+                <span class="stat-value" id="stat-k">5</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Similarity Method:</span>
+                <span class="stat-value">Cosine Similarity</span>
+            </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>🎨 Legend</h3>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3b82f6;"></div>
+                        <span>Category A</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <span>Category B</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f59e0b;"></div>
+                        <span>Test Item</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ef4444;"></div>
+                        <span>k-Neighbors</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="recommendation-result"></div>
+        </div>
+    </div>
+
+        <div class="info-panel">
+            <h2>📚 How k-Nearest Neighbors Works</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h4>Step 1: Calculate Distance</h4>
+                    <p>For each point in the training data, calculate the distance between the test item and each training item using distance methods like <strong>Euclidean</strong>, <strong>Manhattan</strong>, or <strong>Cosine similarity</strong>. The most commonly used method is cosine similarity in recommendation systems.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Step 2: Sort by Distance</h4>
+                    <p>Based on the distance values, sort all training items in <strong>ascending order</strong>. Items with smaller distances are more similar to the test item.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Step 3: Choose k Value</h4>
+                    <p>Select the value of <strong>k</strong> - the number of nearest neighbors you want to consider. This determines how many similar items will influence the recommendation.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Step 4: Select Top k Items</h4>
+                    <p>From the sorted array, choose the <strong>top k items</strong> that have the smallest distance (highest similarity) to the test item.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Step 5: Make Recommendation</h4>
+                    <p>Print or recommend items based on the top k neighbors. In classification, use majority voting. In recommendation systems, suggest items similar to what the k-nearest neighbors liked.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Why kNN for Recommendations?</h4>
+                    <p>kNN is powerful for recommendation systems because it finds items or users with <strong>similar preferences</strong>. If k users similar to you liked a movie, you'll probably like it too!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="knn_algorithm_3d_demo.js"></script>
+</body>
+</html>

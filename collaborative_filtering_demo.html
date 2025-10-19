@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collaborative Filtering - Interactive 3D Demo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 20px 25px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 8px;
+            background: linear-gradient(45deg, #fff, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+            padding: 20px;
+            min-height: calc(100vh - 120px);
+        }
+
+        #canvas-container {
+            position: relative;
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            min-height: calc(100vh - 140px);
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 15px 25px;
+            background: rgba(167, 139, 250, 0.9);
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1.1em;
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .step-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            font-size: 1em;
+            z-index: 10;
+            min-width: 300px;
+            text-align: center;
+            border: 2px solid rgba(167, 139, 250, 0.5);
+        }
+
+        .controls-panel {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            height: fit-content;
+            max-height: calc(100vh - 140px);
+            overflow-y: auto;
+        }
+
+        .controls-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .controls-panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        .controls-panel::-webkit-scrollbar-thumb {
+            background: rgba(167, 139, 250, 0.5);
+            border-radius: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-group h3 {
+            margin-bottom: 12px;
+            font-size: 1.2em;
+            color: #a78bfa;
+            font-weight: 600;
+        }
+
+        .mode-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mode-button {
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+            text-align: left;
+        }
+
+        .mode-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .mode-button.active {
+            background: linear-gradient(45deg, #a78bfa, #8b5cf6);
+            border-color: #a78bfa;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.4);
+        }
+
+        .mode-button strong {
+            display: block;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 0.95em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #a78bfa, #8b5cf6);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .concept-box {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border-left: 4px solid #a78bfa;
+            margin-top: 10px;
+        }
+
+        .concept-box h4 {
+            color: #a78bfa;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .concept-box p {
+            font-size: 0.85em;
+            line-height: 1.5;
+            opacity: 0.9;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85em;
+        }
+
+        .legend-shape {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+        }
+
+        .legend-line {
+            width: 30px;
+            height: 3px;
+            flex-shrink: 0;
+        }
+
+        #recommendation-result {
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(139, 92, 246, 0.2));
+            border-radius: 10px;
+            border: 2px solid rgba(167, 139, 250, 0.5);
+            font-size: 0.9em;
+            text-align: center;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.5;
+        }
+
+        .info-section {
+            grid-column: 1 / -1;
+            padding: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .info-section h2 {
+            font-size: 1.6em;
+            margin-bottom: 18px;
+            color: #a78bfa;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .info-card {
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(167, 139, 250, 0.3);
+        }
+
+        .info-card h4 {
+            color: #a78bfa;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .info-card p {
+            line-height: 1.5;
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .calculating {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+
+            .controls-panel {
+                max-height: none;
+            }
+
+            #canvas-container {
+                min-height: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤝 Collaborative Filtering</h1>
+        <p>Interactive 3D Visualization - User-User & Item-Item Recommendations</p>
+    </div>
+
+    <div class="main-container">
+        <div id="canvas-container">
+            <div class="mode-indicator" id="mode-indicator">👥 User-User Mode</div>
+            <div class="step-indicator" id="step-indicator">Click "Find Similar" to begin</div>
+        </div>
+
+        <div class="controls-panel">
+            <div class="control-group">
+                <h3>🎯 Select Mode</h3>
+                <div class="mode-selector">
+                    <div class="mode-button active" data-mode="user-user">
+                        <strong>👥 User-User</strong>
+                        <span>Similar users → Recommendations</span>
+                    </div>
+                    <div class="mode-button" data-mode="item-item">
+                        <strong>📦 Item-Item</strong>
+                        <span>Similar items → Recommendations</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>🎬 Actions</h3>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="find-similar-btn">🔍 Find Similar</button>
+                    <button class="btn btn-secondary" id="recommend-btn">✨ Recommend</button>
+                    <button class="btn btn-secondary" id="animate-btn">🎬 Play Animation</button>
+                    <button class="btn btn-danger" id="reset-btn">🔄 Reset</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>💡 Key Concept</h3>
+                <div class="concept-box">
+                    <h4>Main Idea</h4>
+                    <p><strong>If a user's likes/dislikes is similar to another user's likes/dislikes, then their tastes are similar.</strong> We use this to recommend products that similar users liked.</p>
+                </div>
+                <div class="concept-box">
+                    <h4>Assumption</h4>
+                    <p>If a person who liked something in the past will also like it in the future.</p>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3>🎨 Legend</h3>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-shape" style="background: #3b82f6;">👤</div>
+                        <span>Users (Blue)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-shape" style="background: #10b981;">📦</div>
+                        <span>Items (Green)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-shape" style="background: #f59e0b;">⭐</div>
+                        <span>Target (Orange)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-line" style="background: #10b981;"></div>
+                        <span>Purchase</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-line" style="background: #a78bfa;"></div>
+                        <span>Similarity</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-line" style="background: #ef4444; height: 4px;"></div>
+                        <span>Recommend</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="recommendation-result"></div>
+        </div>
+
+        <div class="info-section">
+            <h2>📚 Understanding Collaborative Filtering</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h4>🎯 Main Concept</h4>
+                    <p>Collaborative filtering recommends items based on similarity between users or items. If User A and User B have similar tastes, items liked by User B can be recommended to User A.</p>
+                </div>
+                <div class="info-card">
+                    <h4>👥 User-User Filtering</h4>
+                    <p>Finds similar users based on their interactions with items. If two users bought/liked the same items, they're considered similar. Recommends items that similar users liked.</p>
+                </div>
+                <div class="info-card">
+                    <h4>📦 Item-Item Filtering</h4>
+                    <p>Finds similar items based on user-item interactions. If the same users bought/liked two items, those items are similar. Recommends items similar to what the user already liked.</p>
+                </div>
+                <div class="info-card">
+                    <h4>💡 Core Assumption</h4>
+                    <p>Past behavior predicts future behavior. If a person liked something in the past, they will likely enjoy similar things in the future. This pattern helps predict preferences.</p>
+                </div>
+                <div class="info-card">
+                    <h4>✅ Advantages</h4>
+                    <p>No need for item features or descriptions. Works purely on user behavior. Can discover unexpected recommendations. Gets better with more data.</p>
+                </div>
+                <div class="info-card">
+                    <h4>⚠️ Challenges</h4>
+                    <p>Cold start problem (new users/items have no data). Sparsity (users rate few items). Scalability with millions of users. Cannot recommend truly novel items.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="collaborative_filtering_demo.js"></script>
+</body>
+</html>

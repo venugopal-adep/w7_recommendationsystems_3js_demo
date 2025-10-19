@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Recommendation Systems Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #ffffff;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        .container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #threejs-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+        }
+        
+        @keyframes titleGlow {
+            0% { 
+                filter: brightness(1) drop-shadow(0 0 10px rgba(255, 107, 107, 0.5));
+            }
+            100% { 
+                filter: brightness(1.2) drop-shadow(0 0 20px rgba(72, 219, 251, 0.7));
+            }
+        }
+        
+        .header p {
+            font-size: 1em;
+            opacity: 0.9;
+            color: #ffffff;
+        }
+        
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 25px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            pointer-events: all;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: slideInRight 1s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            0% {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            100% {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: #ffffff;
+        }
+        
+        .platform-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .platform-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .platform-btn.netflix {
+            background: linear-gradient(45deg, #e50914, #b20710);
+            color: white;
+        }
+        
+        .platform-btn.amazon {
+            background: linear-gradient(45deg, #ff9900, #e88400);
+            color: white;
+        }
+        
+        .platform-btn.youtube {
+            background: linear-gradient(45deg, #ff0000, #cc0000);
+            color: white;
+        }
+        
+        .platform-btn.google {
+            background: linear-gradient(45deg, #4285f4, #34a853);
+            color: white;
+        }
+        
+        .platform-btn.imdb {
+            background: linear-gradient(45deg, #f5c518, #daa520);
+            color: black;
+        }
+        
+        .platform-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            filter: brightness(1.2);
+        }
+        
+        .platform-btn.active {
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.6);
+            transform: scale(1.1);
+            animation: activePulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes activePulse {
+            0%, 100% { 
+                box-shadow: 0 0 30px rgba(255, 255, 255, 0.6);
+            }
+            50% { 
+                box-shadow: 0 0 40px rgba(255, 255, 255, 0.8);
+            }
+        }
+        
+        .stats-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 300px;
+        }
+        
+        .stats-panel h3 {
+            margin-bottom: 15px;
+            color: #ff6b6b;
+            font-size: 1.2em;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #48dbfb;
+        }
+        
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .legend h4 {
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 100;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .info-tooltip {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(20, 20, 40, 0.95));
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            max-width: 250px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+            animation: tooltipFadeIn 0.3s ease-out;
+        }
+        
+        @keyframes tooltipFadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .concept-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            max-width: 80%;
+            text-align: center;
+            z-index: 1000;
+            display: none;
+            animation: conceptFadeIn 1s ease-out;
+        }
+        
+        @keyframes conceptFadeIn {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        
+        .concept-overlay h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff6b6b, #48dbfb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .concept-overlay p {
+            font-size: 1.2em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .visualization-mode {
+            margin-top: 20px;
+        }
+        
+        .mode-btn {
+            padding: 12px 24px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .mode-btn.active {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+        
+        .movie-titles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeOut 1s ease-out 8s forwards;
+        }
+        
+        .movie-titles.hidden {
+            display: none;
+        }
+        
+        .title-sequence {
+            max-width: 80%;
+        }
+        
+        .main-title {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 30px;
+            opacity: 0;
+            animation: titleSlideIn 2s ease-out 0.5s forwards;
+            text-shadow: 0 0 50px rgba(255, 107, 107, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.8em;
+            color: #ffffff;
+            margin-bottom: 50px;
+            opacity: 0;
+            animation: subtitleFadeIn 1.5s ease-out 2.5s forwards;
+        }
+        
+        .platform-info {
+            opacity: 0;
+            animation: platformInfoSlide 2s ease-out forwards;
+            margin-bottom: 30px;
+        }
+        
+        .platform-info.netflix { animation-delay: 3.5s; }
+        .platform-info.amazon { animation-delay: 4.5s; }
+        .platform-info.youtube { animation-delay: 5.5s; }
+        .platform-info.google { animation-delay: 6.5s; }
+        
+        .platform-info h3 {
+            font-size: 2.2em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        .platform-info.netflix h3 { color: #e50914; }
+        .platform-info.amazon h3 { color: #ff9900; }
+        .platform-info.youtube h3 { color: #ff0000; }
+        .platform-info.google h3 { color: #4285f4; }
+        
+        .platform-stats {
+            font-size: 1.4em;
+            color: #cccccc;
+            line-height: 1.6;
+        }
+        
+        .stat-highlight {
+            color: #feca57;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(254, 202, 87, 0.5);
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        
+        @keyframes titleSlideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-50px);
+                filter: blur(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+        
+        @keyframes subtitleFadeIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        @keyframes platformInfoSlide {
+            0% {
+                opacity: 0;
+                transform: translateX(-100px);
+            }
+            50% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            80% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="movie-titles" id="movieTitles">
+            <div class="title-sequence">
+                <h1 class="main-title">RECOMMENDATION SYSTEMS</h1>
+                <p class="subtitle">The Power Behind Personalized Experiences</p>
+                
+                <div class="platform-info netflix">
+                    <h3>NETFLIX</h3>
+                    <div class="platform-stats">
+                        <span class="stat-highlight">2/3</span> of rented movies are from recommendations<br>
+                        Powering personalized entertainment for millions
+                    </div>
+                </div>
+                
+                <div class="platform-info amazon">
+                    <h3>AMAZON</h3>
+                    <div class="platform-stats">
+                        <span class="stat-highlight">35%</span> of all sales come from recommendations<br>
+                        Driving e-commerce through smart suggestions
+                    </div>
+                </div>
+                
+                <div class="platform-info youtube">
+                    <h3>YOUTUBE</h3>
+                    <div class="platform-stats">
+                        <span class="stat-highlight">70%</span> of watch time from recommendations<br>
+                        Connecting creators with their audience
+                    </div>
+                </div>
+                
+                <div class="platform-info google">
+                    <h3>GOOGLE NEWS</h3>
+                    <div class="platform-stats">
+                        <span class="stat-highlight">38%</span> more click-through from recommendations<br>
+                        Delivering relevant news to every reader
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <canvas id="threejs-canvas"></canvas>
+        
+        <div class="ui-overlay">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Loading 3D Recommendation System...</p>
+            </div>
+            
+            <div class="header">
+                <h1>3D Recommendation Systems</h1>
+                <p>Interactive visualization of user-item connections across platforms</p>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>Platform:</label>
+                    <div class="platform-buttons">
+                        <button class="platform-btn netflix active" data-platform="netflix">Netflix</button>
+                        <button class="platform-btn amazon" data-platform="amazon">Amazon</button>
+                        <button class="platform-btn youtube" data-platform="youtube">YouTube</button>
+                        <button class="platform-btn google" data-platform="google">Google News</button>
+                        <button class="platform-btn imdb" data-platform="imdb">IMDB</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="connectionDensity">Connection Density:</label>
+                    <input type="range" id="connectionDensity" min="0.1" max="1" step="0.1" value="0.5">
+                </div>
+                
+                <div class="control-group">
+                    <label for="animationSpeed">Animation Speed:</label>
+                    <input type="range" id="animationSpeed" min="0.1" max="3" step="0.1" value="1">
+                </div>
+                
+                <div class="control-group">
+                    <label>Visualization Mode:</label>
+                    <div class="visualization-mode">
+                        <button class="mode-btn active" data-mode="overview">Overview</button>
+                        <button class="mode-btn" data-mode="interests">User Interests</button>
+                        <button class="mode-btn" data-mode="delivery">Item Delivery</button>
+                        <button class="mode-btn" data-mode="engagement">Engagement</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stats-panel" id="statsPanel">
+                <h3>Platform Statistics</h3>
+                <div class="stat-item">
+                    <span>Recommendation Impact:</span>
+                    <span class="stat-value" id="impactStat">2/3 of rented movies</span>
+                </div>
+                <div class="stat-item">
+                    <span>User Engagement:</span>
+                    <span class="stat-value" id="engagementStat">+38% click-through</span>
+                </div>
+                <div class="stat-item">
+                    <span>Sales Contribution:</span>
+                    <span class="stat-value" id="salesStat">35% of all sales</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Users:</span>
+                    <span class="stat-value" id="usersStat">50</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Items:</span>
+                    <span class="stat-value" id="itemsStat">100</span>
+                </div>
+            </div>
+            
+            <div class="legend">
+                <h4>Legend</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                    <span>Users</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #48dbfb;"></div>
+                    <span>Items</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #feca57;"></div>
+                    <span>Recommendations</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="concept-overlay" id="conceptOverlay">
+            <h2 id="conceptTitle">Recommendation Systems</h2>
+            <p id="conceptDescription">Predicting user interests and recommending items that are likely to be interesting for them.</p>
+            <div class="visualization-mode">
+                <button class="mode-btn" onclick="closeConceptOverlay()">Continue Exploring</button>
+            </div>
+        </div>
+        
+        <div class="info-tooltip" id="tooltip"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="recommendation_system_3d.js"></script>
+</body>
+</html>
