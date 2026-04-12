@@ -3,605 +3,643 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Popularity-Based Recommendation Systems</title>
+    <title>Popularity-Based Recommendations — Interactive Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary:#f59e0b; --primary-l:#fef3c7; --primary-d:#d97706;
+            --blue:#4f46e5; --blue-l:#ede9fe;
+            --green:#059669; --green-l:#d1fae5;
+            --rose:#e11d48; --rose-l:#ffe4e6;
+            --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+            --bg:#f8fafc; --card:#ffffff;
+            --shadow:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px -2px rgba(0,0,0,0.05);
+            --shadow-lg:0 10px 15px -3px rgba(0,0,0,0.08),0 4px 6px -4px rgba(0,0,0,0.05);
         }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
-            color: #ffffff;
-            overflow-x: hidden;
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+
+        /* topbar */
+        .topbar {
+            background:white; border-bottom:1px solid var(--border);
+            padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+            position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06);
         }
-        
-        #canvas-background {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
+        .topbar-left { display:flex; align-items:center; gap:12px; }
+        .back-btn {
+            display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted);
+            font-size:0.85em; font-weight:500; padding:6px 12px;
+            border:1px solid var(--border); border-radius:8px; transition:all 0.2s;
         }
-        
-        .container {
-            position: relative;
-            z-index: 1;
-            min-height: 100vh;
+        .back-btn:hover { background:var(--bg); color:var(--text); }
+        .page-title { font-weight:700; font-size:1.05em; }
+        .page-badge {
+            background:var(--primary-l); color:var(--primary-d);
+            font-size:0.75em; font-weight:700; padding:4px 12px;
+            border-radius:50px; text-transform:uppercase; letter-spacing:0.05em;
         }
-        
-        .header {
-            text-align: center;
-            padding: 50px 20px;
-            background: rgba(0, 0, 0, 0.8);
-            backdrop-filter: blur(20px);
-            border-bottom: 3px solid rgba(255, 255, 255, 0.1);
+
+        /* hero */
+        .hero {
+            background:linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            color:white; padding:60px 28px 70px; text-align:center; position:relative; overflow:hidden;
         }
-        
-        .header h1 {
-            font-size: 3.5em;
-            font-weight: 900;
-            background: linear-gradient(45deg, #60a5fa, #a78bfa, #ec4899);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 15px;
-            animation: titleGlow 3s ease-in-out infinite;
+        .hero::after {
+            content:''; position:absolute; bottom:-1px; left:0; right:0;
+            background:url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60Z' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat bottom;
+            background-size:cover; height:60px;
         }
-        
-        @keyframes titleGlow {
-            0%, 100% { filter: brightness(1); }
-            50% { filter: brightness(1.3); }
+        .hero h1 { font-size:clamp(2em,5vw,3.2em); font-weight:900; margin-bottom:12px; letter-spacing:-0.02em; }
+        .hero p { font-size:1.15em; opacity:0.9; max-width:560px; margin:0 auto; line-height:1.7; }
+        .step-num {
+            display:inline-block; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3);
+            padding:5px 16px; border-radius:50px; font-size:0.8em; font-weight:700; margin-bottom:16px;
         }
-        
-        .subtitle {
-            font-size: 1.3em;
-            color: #d1d5db;
-            max-width: 900px;
-            margin: 0 auto;
-            line-height: 1.6;
+
+        /* layout */
+        .main { max-width:1200px; margin:0 auto; padding:48px 24px; }
+        .card {
+            background:var(--card); border-radius:16px; border:1.5px solid var(--border);
+            padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px;
         }
-        
-        .highlight {
-            color: #fbbf24;
-            font-weight: 700;
+        .section-title {
+            display:flex; align-items:center; gap:12px; margin-bottom:24px;
         }
-        
-        .main-content {
-            padding: 60px 20px;
-            max-width: 1400px;
-            margin: 0 auto;
+        .section-title .icon-box {
+            width:44px; height:44px; border-radius:12px;
+            display:flex; align-items:center; justify-content:center; font-size:1.4em; flex-shrink:0;
         }
-        
-        .definition-card {
-            background: rgba(0, 0, 0, 0.7);
-            border-radius: 25px;
-            padding: 40px;
-            margin-bottom: 50px;
-            border: 2px solid rgba(96, 165, 250, 0.3);
-            backdrop-filter: blur(15px);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        .section-title h2 { font-size:1.5em; font-weight:800; letter-spacing:-0.01em; }
+        .section-title p { font-size:0.88em; color:var(--muted); margin-top:2px; }
+
+        /* ─── LIVE CHART ─── */
+        .chart-container {
+            background:var(--card); border-radius:16px; border:1.5px solid var(--border);
+            padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px;
         }
-        
-        .definition-card h2 {
-            font-size: 2em;
-            color: #60a5fa;
-            margin-bottom: 20px;
+        .chart-header {
+            display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap; gap:12px;
         }
-        
-        .definition-card p {
-            font-size: 1.2em;
-            line-height: 1.8;
-            color: #e5e7eb;
+        .chart-header h3 { font-weight:700; font-size:1.1em; }
+        .chart-controls { display:flex; gap:8px; flex-wrap:wrap; }
+        .sort-btn {
+            padding:7px 16px; border-radius:8px; border:1.5px solid var(--border);
+            font-size:0.82em; font-weight:600; cursor:pointer; transition:all 0.2s;
+            background:white; color:var(--muted);
         }
-        
-        .trending-simulator {
-            background: rgba(0, 0, 0, 0.8);
-            border-radius: 25px;
-            padding: 40px;
-            margin: 50px 0;
-            border: 2px solid rgba(167, 139, 250, 0.3);
+        .sort-btn.active, .sort-btn:hover {
+            border-color:var(--primary); background:var(--primary-l); color:var(--primary-d);
         }
-        
-        .trending-simulator h2 {
-            text-align: center;
-            font-size: 2.5em;
-            color: #a78bfa;
-            margin-bottom: 30px;
-        }
-        
+
+        #barChart { display:block; border-radius:10px; }
+
+        /* ─── ITEM CARDS (TRENDING GRID) ─── */
         .trending-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 25px;
-            margin-top: 30px;
+            display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; margin-bottom:28px;
         }
-        
-        .trending-item {
-            background: linear-gradient(135deg, rgba(96, 165, 250, 0.1), rgba(167, 139, 250, 0.1));
-            border-radius: 15px;
-            padding: 25px;
-            border: 2px solid rgba(255, 255, 255, 0.1);
-            cursor: pointer;
-            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-            position: relative;
-            overflow: hidden;
+        .item-card {
+            background:var(--card); border-radius:16px; border:1.5px solid var(--border);
+            padding:20px; box-shadow:var(--shadow); transition:all 0.3s; cursor:pointer; position:relative;
         }
-        
-        .trending-item::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-            transition: left 0.5s;
+        .item-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-lg); border-color:var(--primary); }
+        .item-card.top1 { border-color:var(--primary); border-width:2px; }
+        .rank-badge {
+            position:absolute; top:14px; right:14px;
+            width:32px; height:32px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:800; font-size:0.88em;
         }
-        
-        .trending-item:hover::before {
-            left: 100%;
+        .rank-1 { background:var(--primary); color:white; }
+        .rank-2 { background:#94a3b8; color:white; }
+        .rank-3 { background:#b45309; color:white; }
+        .rank-other { background:var(--bg); color:var(--muted); border:1px solid var(--border); }
+        .item-emoji { font-size:2.5em; margin-bottom:8px; }
+        .item-name { font-weight:700; font-size:1em; margin-bottom:4px; }
+        .item-genre { font-size:0.78em; color:var(--muted); margin-bottom:14px; }
+        .stat-row { display:flex; gap:14px; }
+        .mini-stat { text-align:center; }
+        .mini-stat .val { font-size:1.2em; font-weight:800; color:var(--blue); }
+        .mini-stat .lbl { font-size:0.7em; color:var(--muted); margin-top:1px; }
+        .score-bar-wrap { margin-top:12px; }
+        .score-bar-bg {
+            height:6px; background:#f1f5f9; border-radius:50px; overflow:hidden;
         }
-        
-        .trending-item:hover {
-            transform: translateY(-10px) scale(1.03);
-            box-shadow: 0 20px 40px rgba(167, 139, 250, 0.4);
-            border-color: #a78bfa;
+        .score-bar-fill {
+            height:100%; border-radius:50px; background:linear-gradient(90deg,var(--primary),var(--primary-d));
+            transition:width 0.8s cubic-bezier(0.34,1.56,0.64,1);
         }
-        
-        .trending-rank {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            background: linear-gradient(45deg, #fbbf24, #f59e0b);
-            color: #000;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5em;
-            font-weight: 900;
-            box-shadow: 0 5px 15px rgba(251, 191, 36, 0.5);
+        .score-label { font-size:0.75em; color:var(--muted); margin-top:4px; display:flex; justify-content:space-between; }
+
+        /* ─── INTERACTIVE SIM ─── */
+        .sim-wrap { background:var(--card); border-radius:16px; border:1.5px solid var(--border); padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px; }
+        .sim-wrap h3 { font-weight:700; margin-bottom:6px; }
+        .sim-wrap p.hint { font-size:0.85em; color:var(--muted); margin-bottom:20px; }
+        .vote-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+        .vote-card {
+            padding:14px 16px; border-radius:12px; border:1.5px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+            background:var(--card); transition:all 0.2s;
         }
-        
-        .trending-item h3 {
-            font-size: 1.4em;
-            margin-bottom: 10px;
-            color: #e5e7eb;
+        .vote-card-left { display:flex; align-items:center; gap:10px; }
+        .vote-card-left span:first-child { font-size:1.5em; }
+        .vote-card-left .vtitle { font-weight:600; font-size:0.88em; }
+        .vote-card-left .vcount { font-size:0.8em; color:var(--muted); }
+        .vote-btn {
+            padding:6px 14px; border-radius:8px; border:none; cursor:pointer;
+            background:var(--primary-l); color:var(--primary-d); font-weight:700; font-size:0.82em;
+            transition:all 0.2s;
         }
-        
-        .trending-stats {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        .vote-btn:hover { background:var(--primary); color:white; transform:scale(1.05); }
+        .voted { animation:votePop 0.4s ease; }
+        @keyframes votePop { 0%{transform:scale(1)} 50%{transform:scale(1.2)} 100%{transform:scale(1)} }
+
+        /* ─── FORMULA ─── */
+        .formula-box {
+            background:var(--blue-l); border-radius:14px; padding:22px 24px;
+            border-left:4px solid var(--blue); margin-bottom:28px;
         }
-        
-        .stat {
-            text-align: center;
+        .formula-box h4 { font-weight:700; color:var(--blue); margin-bottom:10px; }
+        .formula {
+            font-family:monospace; font-size:1.1em; font-weight:700;
+            color:var(--text); background:white; padding:12px 16px;
+            border-radius:8px; border:1px solid var(--border); margin-bottom:10px;
+            display:inline-block;
         }
-        
-        .stat-value {
-            font-size: 1.5em;
-            font-weight: 700;
-            color: #60a5fa;
+        .formula-box p { font-size:0.88em; color:var(--muted); line-height:1.7; }
+
+        /* ─── PROS/CONS ─── */
+        .pros-cons { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px; }
+        .pros-card, .cons-card {
+            background:var(--card); border-radius:14px; padding:22px; border:1.5px solid var(--border); box-shadow:var(--shadow);
         }
-        
-        .stat-label {
-            font-size: 0.9em;
-            color: #9ca3af;
+        .pros-card h4 { color:var(--green); font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .cons-card h4 { color:var(--rose); font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .point-list { list-style:none; }
+        .point-list li {
+            padding:8px 0; font-size:0.88em; border-bottom:1px solid var(--border);
+            display:flex; align-items:flex-start; gap:8px; color:var(--muted); line-height:1.5;
         }
-        
-        .comparison-section {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-            margin: 50px 0;
+        .point-list li:last-child { border-bottom:none; }
+        .pros-card .point-list li::before { content:'✓'; color:var(--green); font-weight:700; flex-shrink:0; }
+        .cons-card .point-list li::before { content:'✗'; color:var(--rose); font-weight:700; flex-shrink:0; }
+
+        @media(max-width:600px) { .pros-cons { grid-template-columns:1fr; } }
+
+        /* ─── BREAKDOWN MODAL ─── */
+        .modal-overlay {
+            display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55);
+            backdrop-filter:blur(4px); z-index:1000; align-items:center; justify-content:center; padding:20px;
         }
-        
-        @media (max-width: 768px) {
-            .comparison-section {
-                grid-template-columns: 1fr;
-            }
+        .modal-overlay.open { display:flex; }
+        .modal {
+            background:white; border-radius:20px; padding:32px; max-width:520px; width:100%;
+            box-shadow:0 25px 50px rgba(0,0,0,0.18); position:relative;
+            animation:modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
         }
-        
-        .advantages-card, .disadvantages-card {
-            background: rgba(0, 0, 0, 0.7);
-            border-radius: 25px;
-            padding: 35px;
-            backdrop-filter: blur(15px);
+        @keyframes modalIn { from{transform:scale(0.88);opacity:0} to{transform:scale(1);opacity:1} }
+        .modal-close {
+            position:absolute; top:16px; right:16px; width:32px; height:32px;
+            border-radius:50%; border:none; background:var(--bg); cursor:pointer;
+            font-size:1.1em; display:flex; align-items:center; justify-content:center;
+            color:var(--muted); transition:all 0.2s;
         }
-        
-        .advantages-card {
-            border: 2px solid rgba(52, 211, 153, 0.5);
+        .modal-close:hover { background:#f1f5f9; color:var(--text); }
+        .modal-header { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+        .modal-emoji { font-size:3em; }
+        .modal-title { font-size:1.4em; font-weight:800; }
+        .modal-genre { font-size:0.85em; color:var(--muted); margin-top:2px; }
+        .breakdown-row {
+            display:flex; align-items:center; gap:12px; padding:14px 0;
+            border-bottom:1px solid var(--border);
         }
-        
-        .disadvantages-card {
-            border: 2px solid rgba(248, 113, 113, 0.5);
+        .breakdown-row:last-child { border-bottom:none; }
+        .breakdown-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.2em; flex-shrink:0; }
+        .breakdown-label { flex:1; }
+        .breakdown-label strong { display:block; font-size:0.92em; font-weight:700; }
+        .breakdown-label span { font-size:0.78em; color:var(--muted); }
+        .breakdown-bar-wrap { width:140px; }
+        .breakdown-bar-bg { height:10px; background:#f1f5f9; border-radius:50px; overflow:hidden; margin-bottom:4px; }
+        .breakdown-bar-fill { height:100%; border-radius:50px; }
+        .breakdown-val { font-size:0.78em; font-weight:700; text-align:right; }
+        .modal-score-total {
+            margin-top:20px; padding:18px; background:var(--primary-l);
+            border-radius:14px; border-left:4px solid var(--primary);
+            display:flex; align-items:center; justify-content:space-between;
         }
-        
-        .advantages-card h2 {
-            color: #34d399;
-            font-size: 2em;
-            margin-bottom: 25px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        
-        .disadvantages-card h2 {
-            color: #f87171;
-            font-size: 2em;
-            margin-bottom: 25px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        
-        .point-list {
-            list-style: none;
-        }
-        
-        .point-item {
-            padding: 20px;
-            margin-bottom: 15px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            border-left: 4px solid;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-        
-        .advantages-card .point-item {
-            border-left-color: #34d399;
-        }
-        
-        .disadvantages-card .point-item {
-            border-left-color: #f87171;
-        }
-        
-        .point-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateX(10px);
-        }
-        
-        .point-item h3 {
-            font-size: 1.3em;
-            margin-bottom: 8px;
-        }
-        
-        .point-item p {
-            color: #d1d5db;
-            line-height: 1.6;
-        }
-        
-        .examples-section {
-            background: rgba(0, 0, 0, 0.8);
-            border-radius: 25px;
-            padding: 40px;
-            margin: 50px 0;
-            border: 2px solid rgba(236, 72, 153, 0.3);
-        }
-        
-        .examples-section h2 {
-            text-align: center;
-            font-size: 2.5em;
-            color: #ec4899;
-            margin-bottom: 40px;
-        }
-        
-        .examples-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 30px;
-        }
-        
-        .example-card {
-            background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(167, 139, 250, 0.1));
-            border-radius: 20px;
-            padding: 30px;
-            border: 2px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .example-card:hover {
-            transform: translateY(-5px);
-            border-color: #ec4899;
-            box-shadow: 0 15px 40px rgba(236, 72, 153, 0.3);
-        }
-        
-        .example-icon {
-            font-size: 3em;
-            margin-bottom: 20px;
-        }
-        
-        .example-card h3 {
-            font-size: 1.8em;
-            color: #ec4899;
-            margin-bottom: 15px;
-        }
-        
-        .example-card p {
-            color: #d1d5db;
-            line-height: 1.7;
-            font-size: 1.1em;
-        }
-        
-        .live-demo {
-            background: rgba(0, 0, 0, 0.9);
-            border-radius: 25px;
-            padding: 50px;
-            margin: 50px 0;
-            border: 3px solid rgba(96, 165, 250, 0.5);
-            text-align: center;
-        }
-        
-        .live-demo h2 {
-            font-size: 2.5em;
-            color: #60a5fa;
-            margin-bottom: 30px;
-        }
-        
-        .demo-button {
-            padding: 20px 50px;
-            font-size: 1.3em;
-            border: none;
-            border-radius: 50px;
-            background: linear-gradient(45deg, #60a5fa, #a78bfa);
-            color: white;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 30px rgba(96, 165, 250, 0.3);
-        }
-        
-        .demo-button:hover {
-            transform: translateY(-5px) scale(1.05);
-            box-shadow: 0 15px 40px rgba(96, 165, 250, 0.5);
-        }
-        
-        .popularity-chart {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 30px;
-            margin-top: 30px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .chart-bar {
-            display: flex;
-            align-items: center;
-            margin: 15px 0;
-            gap: 15px;
-        }
-        
-        .chart-label {
-            min-width: 150px;
-            font-weight: 600;
-        }
-        
-        .chart-bar-fill {
-            height: 30px;
-            background: linear-gradient(90deg, #60a5fa, #a78bfa);
-            border-radius: 15px;
-            transition: width 1s ease-out;
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            padding-right: 15px;
-            font-weight: 700;
-            box-shadow: 0 5px 15px rgba(96, 165, 250, 0.3);
-        }
-        
-        .trend-indicator {
-            display: inline-block;
-            margin-left: 10px;
-            animation: trending 2s ease-in-out infinite;
-        }
-        
-        @keyframes trending {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
-        }
-        
-        .interactive-note {
-            background: rgba(251, 191, 36, 0.1);
-            border-left: 4px solid #fbbf24;
-            padding: 20px;
-            border-radius: 10px;
-            margin: 30px 0;
-        }
-        
-        .interactive-note strong {
-            color: #fbbf24;
-        }
+        .modal-score-total .label { font-weight:700; font-size:0.95em; color:var(--primary-d); }
+        .modal-score-total .score { font-size:2.4em; font-weight:900; color:var(--primary-d); }
+        .modal-formula { margin-top:14px; font-size:0.78em; color:var(--muted); background:#f8fafc; padding:10px 14px; border-radius:10px; line-height:1.7; }
     </style>
 </head>
 <body>
-    <canvas id="canvas-background"></canvas>
-    
-    <div class="container">
-        <div class="header">
-            <h1>Popularity-Based Recommendation Systems</h1>
-            <p class="subtitle">
-                Suggesting products/items based on <span class="highlight">popularity or trend</span>. 
-                These systems check about the product or content which are in trend or are 
-                <span class="highlight">most popular among the users</span> and directly recommend those.
-            </p>
+
+<nav class="topbar">
+    <div class="topbar-left">
+        <a href="index.html" class="back-btn">← Hub</a>
+        <span class="page-title">Popularity-Based Recommendations</span>
+    </div>
+    <span class="page-badge">Demo 2 of 10 · Beginner</span>
+</nav>
+
+<div class="hero">
+    <div class="step-num">Demo 2 · Simplest Approach</div>
+    <h1>📊 Popularity-Based Systems</h1>
+    <p>The easiest recommendation strategy: just recommend what everyone else is watching, buying, or rating highly right now.</p>
+</div>
+
+<div class="main">
+
+    <!-- CONCEPT -->
+    <div class="card" style="border-left:4px solid var(--primary);">
+        <h3 style="margin-bottom:10px;font-size:1.1em;">💡 Core Idea</h3>
+        <p style="line-height:1.8;font-size:0.95em;">
+            If millions of users are watching the same movie, reading the same book, or buying the same product — it's probably <strong>good</strong>.
+            Popularity-based systems rank items by aggregated signals (views, ratings, purchases) and recommend the top-N globally.
+            No user history needed. Perfect for new users with zero data (the <strong>cold-start problem</strong>).
+        </p>
+    </div>
+
+    <!-- FORMULA -->
+    <div class="formula-box">
+        <h4>🧮 How Popularity Score Is Calculated</h4>
+        <div class="formula" id="pop-formula"></div>
+        <p>Each platform weights factors differently. Netflix might weight recency heavily for trending lists. Amazon weights purchase count and verified reviews. IMDb uses a <em>Bayesian weighted rating</em> to prevent small samples skewing scores.</p>
+    </div>
+
+    <!-- LIVE CHART -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--primary-l)">📈</div>
+        <div>
+            <h2>Live Popularity Rankings</h2>
+            <p>Sort by different metrics to see how rankings change</p>
         </div>
-        
-        <div class="main-content">
-            <div class="definition-card">
-                <h2>🔥 How It Works</h2>
-                <p>
-                    Popularity-based recommendation systems work by tracking what <strong>most people like</strong> 
-                    over a period of time. These recommendations will <strong>improve over time</strong> as more 
-                    users interact with items. The system identifies trending content based on views, likes, 
-                    shares, and other engagement metrics, then surfaces that content to new users.
-                </p>
+    </div>
+    <div class="chart-container">
+        <div class="chart-header">
+            <h3>Trending Content — This Week</h3>
+            <div class="chart-controls">
+                <button class="sort-btn active" onclick="sortChart('score')">Popularity Score</button>
+                <button class="sort-btn" onclick="sortChart('views')">Views</button>
+                <button class="sort-btn" onclick="sortChart('rating')">Avg Rating</button>
+                <button class="sort-btn" onclick="sortChart('reviews')">Reviews</button>
             </div>
-            
-            <div class="interactive-note">
-                <strong>💡 Key Insight:</strong> Based on general popularity, not specific user preference - 
-                based on what most of the people like!
+        </div>
+        <canvas id="barChart" width="800" height="300"></canvas>
+    </div>
+
+    <!-- TRENDING CARDS -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--primary-l)">🔥</div>
+        <div>
+            <h2>Top Trending This Week</h2>
+            <p>Click any item to see its detailed popularity breakdown</p>
+        </div>
+    </div>
+    <div class="trending-grid" id="trending-grid"></div>
+
+    <!-- INTERACTIVE VOTING SIM -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--green-l)">🗳️</div>
+        <div>
+            <h2>Real-Time Popularity Simulator</h2>
+            <p>Vote for your favourite — watch the rankings update live</p>
+        </div>
+    </div>
+    <div class="sim-wrap">
+        <h3>Cast Your Vote</h3>
+        <p class="hint">Click "Vote!" to add your interaction. See how popularity changes in real-time as votes accumulate. This is exactly how trending systems work at scale.</p>
+        <div class="vote-grid" id="vote-grid"></div>
+        <div id="vote-chart-wrap">
+            <canvas id="voteChart" width="800" height="200"></canvas>
+        </div>
+        <p id="vote-msg" style="font-size:0.85em;color:var(--muted);margin-top:12px;text-align:center;"></p>
+    </div>
+
+    <!-- PROS / CONS -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--green-l)">⚖️</div>
+        <div>
+            <h2>Advantages & Limitations</h2>
+            <p>When to use popularity-based systems — and when not to</p>
+        </div>
+    </div>
+    <div class="pros-cons">
+        <div class="pros-card">
+            <h4>✅ Advantages</h4>
+            <ul class="point-list">
+                <li>No user history needed — works for new users immediately</li>
+                <li>Simple to implement and explain to stakeholders</li>
+                <li>Computationally cheap — just sort a list</li>
+                <li>Self-reinforcing: popular items get more exposure → more data</li>
+                <li>Great as a fallback when personalized data is unavailable</li>
+            </ul>
+        </div>
+        <div class="cons-card">
+            <h4>❌ Limitations</h4>
+            <ul class="point-list">
+                <li>No personalization — same recommendations for everyone</li>
+                <li>Rich-get-richer: niche items never surface</li>
+                <li>Popularity ≠ relevance for individual users</li>
+                <li>Stale content trap: old hits stay ranked high</li>
+                <li>Can't discover items before they become popular</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- WHEN TO USE -->
+    <div class="card">
+        <h3 style="margin-bottom:16px;">🎯 When to Use Popularity-Based Recommendations</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+            <div style="padding:16px;background:var(--green-l);border-radius:12px;">
+                <strong style="color:var(--green);display:block;margin-bottom:6px;">✅ Use It For</strong>
+                <ul style="font-size:0.85em;color:var(--text);line-height:1.8;padding-left:16px;">
+                    <li>New user onboarding</li>
+                    <li>Homepage "Trending" sections</li>
+                    <li>Email newsletters</li>
+                    <li>Fallback when personalized data fails</li>
+                </ul>
             </div>
-            
-            <div class="trending-simulator">
-                <h2>🔥 Live Trending Content</h2>
-                <p style="text-align: center; color: #9ca3af; margin-bottom: 30px;">
-                    Click on any item to see more details
-                </p>
-                
-                <div class="trending-grid" id="trendingGrid">
-                    <!-- Will be populated by JavaScript -->
-                </div>
-                
-                <div class="popularity-chart">
-                    <h3 style="color: #60a5fa; margin-bottom: 20px;">📊 Popularity Metrics</h3>
-                    <div id="popularityChart">
-                        <!-- Will be populated by JavaScript -->
-                    </div>
-                </div>
+            <div style="padding:16px;background:var(--rose-l);border-radius:12px;">
+                <strong style="color:var(--rose);display:block;margin-bottom:6px;">❌ Avoid For</strong>
+                <ul style="font-size:0.85em;color:var(--text);line-height:1.8;padding-left:16px;">
+                    <li>Returning users with rich history</li>
+                    <li>Niche interest platforms</li>
+                    <li>Long-tail content discovery</li>
+                    <li>Specialized domains (medicine, law)</li>
+                </ul>
             </div>
-            
-            <div class="comparison-section">
-                <div class="advantages-card">
-                    <h2>
-                        <span style="font-size: 1.5em;">✅</span>
-                        Advantages
-                    </h2>
-                    <ul class="point-list">
-                        <li class="point-item">
-                            <h3>No Cold Start Problem</h3>
-                            <p>Recommendations will improve over a period of time. No need to wait for user data to start recommending.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>No User History Needed</h3>
-                            <p>No need for the user's historical data. Works immediately for new users based on general popularity.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>Easy to Implement</h3>
-                            <p>Simple to set up and maintain. Just track popularity metrics and sort items accordingly.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>Always Current</h3>
-                            <p>Automatically adapts to current trends and viral content without complex algorithms.</p>
-                        </li>
-                    </ul>
-                </div>
-                
-                <div class="disadvantages-card">
-                    <h2>
-                        <span style="font-size: 1.5em;">❌</span>
-                        Disadvantages
-                    </h2>
-                    <ul class="point-list">
-                        <li class="point-item">
-                            <h3>Not Personalized</h3>
-                            <p>Not personalized to users. Everyone gets the same recommendations regardless of their preferences.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>Only Considers Popularity</h3>
-                            <p>Only takes popularity into account. Misses niche content that might be perfect for specific users.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>Rich Get Richer</h3>
-                            <p>Popular items become more popular, while quality niche content remains hidden.</p>
-                        </li>
-                        <li class="point-item">
-                            <h3>No Diversity</h3>
-                            <p>Lacks diversity in recommendations. Users miss out on discovering unique content.</p>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="examples-section">
-                <h2>🌟 Real-World Examples</h2>
-                <div class="examples-grid">
-                    <div class="example-card">
-                        <div class="example-icon">📰</div>
-                        <h3>Google News</h3>
-                        <p>
-                            Shows trending news articles based on what most people are reading right now. 
-                            "Top Stories" section displays the most popular news across all users, 
-                            helping you stay updated with what everyone is talking about.
-                        </p>
-                    </div>
-                    
-                    <div class="example-card">
-                        <div class="example-icon">📺</div>
-                        <h3>YouTube Trending</h3>
-                        <p>
-                            The "Trending" tab shows videos that are currently popular and getting the most views. 
-                            Based on what most of the people like, it surfaces viral content and popular creators 
-                            to all users regardless of their viewing history.
-                        </p>
-                    </div>
-                    
-                    <div class="example-card">
-                        <div class="example-icon">🎬</div>
-                        <h3>Netflix "Popular Now"</h3>
-                        <p>
-                            "Top 10 in Your Country" shows movies and shows that are currently trending. 
-                            Everyone sees the same list based on overall viewing patterns, making it easy 
-                            to find what's hot right now.
-                        </p>
-                    </div>
-                    
-                    <div class="example-card">
-                        <div class="example-icon">🛍️</div>
-                        <h3>Amazon Best Sellers</h3>
-                        <p>
-                            "Best Sellers" and "Most Wished For" lists show products that are popular among 
-                            all shoppers. These lists help new users discover trending products without any 
-                            purchase history.
-                        </p>
-                    </div>
-                    
-                    <div class="example-card">
-                        <div class="example-icon">🐦</div>
-                        <h3>Twitter Trending</h3>
-                        <p>
-                            Shows hashtags and topics that are currently being discussed by most users. 
-                            The "Trending" section keeps everyone informed about what's happening in real-time 
-                            across the platform.
-                        </p>
-                    </div>
-                    
-                    <div class="example-card">
-                        <div class="example-icon">🎵</div>
-                        <h3>Spotify Top Charts</h3>
-                        <p>
-                            "Top 50" playlists show the most streamed songs globally or in your region. 
-                            These are based on what most listeners are playing, helping users discover 
-                            popular music.
-                        </p>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="live-demo">
-                <h2>🚀 Try It Yourself!</h2>
-                <p style="color: #9ca3af; font-size: 1.2em; margin-bottom: 30px;">
-                    Simulate a popularity-based recommendation system
-                </p>
-                <button class="demo-button" onclick="refreshTrending()">
-                    🔄 Refresh Trending Content
-                </button>
+            <div style="padding:16px;background:var(--primary-l);border-radius:12px;">
+                <strong style="color:var(--primary-d);display:block;margin-bottom:6px;">💡 Best Practice</strong>
+                <ul style="font-size:0.85em;color:var(--text);line-height:1.8;padding-left:16px;">
+                    <li>Combine with personalized ranking</li>
+                    <li>Segment by geography / age group</li>
+                    <li>Add time-decay to avoid stale content</li>
+                    <li>Use as a "cold start" bridge</li>
+                </ul>
             </div>
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="popularity_based_demo.js"></script>
+    <!-- NEXT -->
+    <div class="card" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:white;border:none;">
+        <h3 style="margin-bottom:12px;">🚀 What's next?</h3>
+        <p style="opacity:0.9;font-size:0.9em;margin-bottom:16px;">Popularity is the same for everyone. The next demo shows how we start measuring <em>how similar</em> two users or items are — the foundation of personalization.</p>
+        <a href="similarity_measures_demo.html" style="display:inline-block;background:white;color:#d97706;padding:10px 24px;border-radius:10px;font-weight:700;text-decoration:none;font-size:0.9em;">Next: Similarity Measures →</a>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<!-- BREAKDOWN MODAL -->
+<div class="modal-overlay" id="breakdownModal" onclick="closeModal(event)">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModalBtn()">✕</button>
+        <div class="modal-header">
+            <div class="modal-emoji" id="m-emoji"></div>
+            <div>
+                <div class="modal-title" id="m-title"></div>
+                <div class="modal-genre" id="m-genre"></div>
+            </div>
+        </div>
+        <div id="m-rows"></div>
+        <div class="modal-score-total">
+            <div>
+                <div class="label">🏆 Final Popularity Score</div>
+                <div class="modal-formula" id="m-formula"></div>
+            </div>
+            <div class="score" id="m-score"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const items = [
+    { emoji:'🎬', name:'Oppenheimer',    genre:'Drama · Biopic',    views:2400000, rating:4.7, reviews:185000, recency:0.9 },
+    { emoji:'🚀', name:'Dune Part II',   genre:'Sci-Fi · Epic',     views:1900000, rating:4.8, reviews:142000, recency:0.8 },
+    { emoji:'😂', name:'No Hard Feelings',genre:'Comedy',            views:1200000, rating:4.1, reviews:98000,  recency:0.7 },
+    { emoji:'💥', name:'John Wick 4',    genre:'Action · Thriller', views:2100000, rating:4.5, reviews:176000, recency:0.75 },
+    { emoji:'🧟', name:'The Last of Us', genre:'Horror · Drama',    views:3100000, rating:4.9, reviews:230000, recency:1.0 },
+    { emoji:'🕵️', name:'Succession S4',  genre:'Drama · Satire',   views:1600000, rating:4.8, reviews:160000, recency:0.65 },
+];
+
+function calcScore(d) {
+    return Math.round((0.35 * d.views/31000 + 0.35 * d.rating * d.reviews/23000 + 0.30 * d.recency * 100));
+}
+
+items.forEach(d => { d.score = calcScore(d); });
+
+let voteData = items.map(d => ({ name:d.name, emoji:d.emoji, votes:Math.floor(d.views/50000) }));
+
+// ── BAR CHART ──
+const barCanvas = document.getElementById('barChart');
+const barCtx = barCanvas.getContext('2d');
+let currentSort = 'score';
+
+function drawBarChart(sortKey) {
+    const sorted = [...items].sort((a,b) => b[sortKey] - a[sortKey]);
+    barCtx.clearRect(0,0,barCanvas.width,barCanvas.height);
+
+    const padL=180, padR=20, padT=20, padB=40;
+    const W = barCanvas.width - padL - padR;
+    const H = barCanvas.height - padT - padB;
+    const barH = Math.floor(H / sorted.length) - 8;
+    const maxVal = sorted[0][sortKey];
+
+    const colors = ['#f59e0b','#d97706','#b45309','#92400e','#78350f','#451a03'];
+
+    sorted.forEach((item, i) => {
+        const y = padT + i * (barH + 8);
+        const barW = (item[sortKey] / maxVal) * W;
+
+        // bar background
+        barCtx.fillStyle = '#f1f5f9';
+        barCtx.beginPath(); barCtx.roundRect(padL, y, W, barH, 4); barCtx.fill();
+
+        // bar fill
+        barCtx.fillStyle = colors[i];
+        barCtx.beginPath(); barCtx.roundRect(padL, y, barW, barH, 4); barCtx.fill();
+
+        // label
+        barCtx.fillStyle = '#1e293b';
+        barCtx.font = '600 13px Inter, sans-serif';
+        barCtx.textAlign = 'right';
+        barCtx.fillText(item.emoji + ' ' + item.name, padL - 10, y + barH/2 + 5);
+
+        // value
+        barCtx.fillStyle = 'white';
+        barCtx.font = 'bold 12px Inter, sans-serif';
+        barCtx.textAlign = 'left';
+        const valText = sortKey === 'views' ? (item[sortKey]/1000000).toFixed(1)+'M'
+                       : sortKey === 'rating' ? item[sortKey].toFixed(1)
+                       : sortKey === 'reviews' ? (item[sortKey]/1000).toFixed(0)+'K'
+                       : item[sortKey];
+        if (barW > 60) barCtx.fillText(valText, padL + barW - 50, y + barH/2 + 5);
+        else { barCtx.fillStyle = '#64748b'; barCtx.fillText(valText, padL + barW + 6, y + barH/2 + 5); }
+    });
+
+    // x-axis label
+    barCtx.fillStyle = '#94a3b8';
+    barCtx.font = '11px Inter, sans-serif';
+    barCtx.textAlign = 'center';
+    const labels = { score:'Popularity Score', views:'Total Views', rating:'Average Rating (out of 5)', reviews:'Number of Reviews' };
+    barCtx.fillText(labels[sortKey], padL + W/2, barCanvas.height - 10);
+}
+
+function sortChart(key) {
+    currentSort = key;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(key)));
+    drawBarChart(key);
+}
+
+drawBarChart('score');
+
+// ── TRENDING CARDS ──
+const sorted = [...items].sort((a,b) => b.score - a.score);
+const trendGrid = document.getElementById('trending-grid');
+sorted.forEach((item, i) => {
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+    const cardClass = i === 0 ? 'item-card top1' : 'item-card';
+    const pct = Math.round((item.score / sorted[0].score) * 100);
+    trendGrid.innerHTML += `
+    <div class="${cardClass}" onclick="showBreakdown(${items.indexOf(item)})" title="Click for score breakdown">
+        <span class="rank-badge ${rankClass}">${i+1}</span>
+        <div class="item-emoji">${item.emoji}</div>
+        <div class="item-name">${item.name}</div>
+        <div class="item-genre">${item.genre}</div>
+        <div class="stat-row">
+            <div class="mini-stat"><div class="val">${(item.views/1000000).toFixed(1)}M</div><div class="lbl">Views</div></div>
+            <div class="mini-stat"><div class="val">${item.rating}★</div><div class="lbl">Rating</div></div>
+            <div class="mini-stat"><div class="val">${(item.reviews/1000).toFixed(0)}K</div><div class="lbl">Reviews</div></div>
+        </div>
+        <div class="score-bar-wrap">
+            <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+            <div class="score-label"><span>Popularity Score</span><span>${item.score}</span></div>
+        </div>
+    </div>`;
+});
+
+// ── BREAKDOWN MODAL ──
+function showBreakdown(idx) {
+    const d = items[idx];
+    document.getElementById('m-emoji').textContent = d.emoji;
+    document.getElementById('m-title').textContent = d.name;
+    document.getElementById('m-genre').textContent = d.genre;
+    document.getElementById('m-score').textContent = d.score;
+
+    const viewsC   = +(0.35 * d.views  / 31000).toFixed(1);
+    const ratingC  = +(0.35 * d.rating * d.reviews / 23000).toFixed(1);
+    const recencyC = +(0.30 * d.recency * 100).toFixed(1);
+    const total    = viewsC + ratingC + recencyC;
+
+    const rows = [
+        { icon:'👁️', bg:'#dbeafe', color:'#4f46e5', label:'Views',          hint:`${(d.views/1000000).toFixed(1)}M views × 0.35 weight`,           val:viewsC,   max:total },
+        { icon:'⭐', bg:'#fef3c7', color:'#d97706', label:'Rating × Reviews',hint:`${d.rating}★ avg × ${(d.reviews/1000).toFixed(0)}K reviews × 0.35`,val:ratingC,  max:total },
+        { icon:'⏱️', bg:'#d1fae5', color:'#059669', label:'Recency',         hint:`Freshness score: ${d.recency} × 0.30 weight`,                     val:recencyC, max:total },
+    ];
+
+    document.getElementById('m-rows').innerHTML = rows.map(r => `
+    <div class="breakdown-row">
+        <div class="breakdown-icon" style="background:${r.bg};">${r.icon}</div>
+        <div class="breakdown-label">
+            <strong style="color:${r.color};">${r.label}</strong>
+            <span>${r.hint}</span>
+        </div>
+        <div class="breakdown-bar-wrap">
+            <div class="breakdown-bar-bg"><div class="breakdown-bar-fill" style="width:${Math.round(r.val/r.max*100)}%;background:${r.color};"></div></div>
+            <div class="breakdown-val" style="color:${r.color};">+${r.val}</div>
+        </div>
+    </div>`).join('');
+
+    document.getElementById('m-formula').innerHTML =
+        `Score = <strong>${viewsC}</strong> (views) + <strong>${ratingC}</strong> (rating×reviews) + <strong>${recencyC}</strong> (recency) = <strong>${d.score}</strong>`;
+
+    document.getElementById('breakdownModal').classList.add('open');
+}
+
+function closeModal(e) {
+    if (e.target === document.getElementById('breakdownModal')) closeModalBtn();
+}
+function closeModalBtn() {
+    document.getElementById('breakdownModal').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModalBtn(); });
+
+// ── VOTE SIM ──
+const voteGrid = document.getElementById('vote-grid');
+let totalVotes = voteData.reduce((s,d) => s+d.votes, 0);
+
+function renderVoteGrid() {
+    voteGrid.innerHTML = '';
+    voteData.forEach((d, i) => {
+        voteGrid.innerHTML += `
+        <div class="vote-card" id="vc${i}">
+            <div class="vote-card-left">
+                <span>${d.emoji}</span>
+                <div>
+                    <div class="vtitle">${d.name}</div>
+                    <div class="vcount" id="vcount${i}">${d.votes.toLocaleString()} votes</div>
+                </div>
+            </div>
+            <button class="vote-btn" onclick="castVote(${i})">Vote!</button>
+        </div>`;
+    });
+    drawVoteChart();
+}
+
+function castVote(i) {
+    voteData[i].votes++;
+    totalVotes++;
+    document.getElementById('vcount' + i).textContent = voteData[i].votes.toLocaleString() + ' votes';
+    const btn = document.querySelector(`#vc${i} .vote-btn`);
+    btn.classList.add('voted');
+    setTimeout(() => btn.classList.remove('voted'), 400);
+    const sorted = [...voteData].sort((a,b) => b.votes - a.votes);
+    document.getElementById('vote-msg').textContent = `🏆 Current leader: ${sorted[0].emoji} ${sorted[0].name} with ${sorted[0].votes.toLocaleString()} votes`;
+    drawVoteChart();
+}
+
+const voteCanvas = document.getElementById('voteChart');
+const vCtx = voteCanvas.getContext('2d');
+
+function drawVoteChart() {
+    vCtx.clearRect(0,0,voteCanvas.width,voteCanvas.height);
+    const sorted = [...voteData].sort((a,b) => b.votes - a.votes);
+    const padL=10, padR=10, padT=10, padB=40;
+    const W = voteCanvas.width - padL - padR;
+    const barW = Math.floor(W / sorted.length) - 12;
+    const maxV = sorted[0].votes;
+    const H = voteCanvas.height - padT - padB;
+    const colors2 = ['#f59e0b','#818cf8','#34d399','#fb923c','#60a5fa','#f472b6'];
+
+    sorted.forEach((d, i) => {
+        const x = padL + i * (barW + 12);
+        const bH = (d.votes / maxV) * H;
+        const y = padT + H - bH;
+        vCtx.fillStyle = '#f1f5f9';
+        vCtx.fillRect(x, padT, barW, H);
+        vCtx.fillStyle = colors2[i % colors2.length];
+        vCtx.beginPath(); vCtx.roundRect(x, y, barW, bH, [4,4,0,0]); vCtx.fill();
+
+        vCtx.fillStyle = '#1e293b';
+        vCtx.font = '600 11px Inter,sans-serif';
+        vCtx.textAlign = 'center';
+        const label = d.emoji + ' ' + d.name.slice(0,8);
+        vCtx.fillText(label, x + barW/2, voteCanvas.height - padB + 16);
+        vCtx.font = 'bold 10px Inter,sans-serif';
+        vCtx.fillStyle = '#64748b';
+        vCtx.fillText(d.votes.toLocaleString(), x + barW/2, y - 5);
+    });
+}
+
+renderVoteGrid();
+
+// ── RENDER POPULARITY FORMULA ──
+document.getElementById('pop-formula').innerHTML = katex.renderToString(
+    '\\text{Score} = w_1 \\times \\text{Views} + w_2 \\times \\overline{\\text{Rating}} \\times \\text{Reviews} + w_3 \\times \\text{Recency}',
+    {throwOnError:false, displayMode:true}
+);
+</script>
 </body>
 </html>

@@ -3,455 +3,416 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matrix Factorization (SVD) - Interactive 3D Demo</title>
+    <title>Matrix Factorization — Interactive Demo</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary:#8b5cf6; --primary-l:#ede9fe; --primary-d:#7c3aed;
+            --blue:#3b82f6; --blue-l:#dbeafe;
+            --green:#059669; --green-l:#d1fae5;
+            --amber:#d97706; --amber-l:#fef3c7;
+            --rose:#e11d48; --rose-l:#ffe4e6;
+            --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+            --bg:#f8fafc; --card:#ffffff;
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.05);
         }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+        .topbar { background:white; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+        .topbar-left { display:flex; align-items:center; gap:12px; }
+        .back-btn { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.85em; font-weight:500; padding:6px 12px; border:1px solid var(--border); border-radius:8px; }
+        .back-btn:hover { background:var(--bg); color:var(--text); }
+        .page-title { font-weight:700; font-size:1.05em; }
+        .page-badge { background:var(--primary-l); color:var(--primary-d); font-size:0.75em; font-weight:700; padding:4px 12px; border-radius:50px; text-transform:uppercase; letter-spacing:0.05em; }
+        .hero { background:linear-gradient(135deg,#8b5cf6,#4f46e5,#0891b2); color:white; padding:60px 28px 70px; text-align:center; position:relative; overflow:hidden; }
+        .hero::after { content:''; position:absolute; bottom:-1px; left:0; right:0; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60Z' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat bottom; background-size:cover; height:60px; }
+        .step-num { display:inline-block; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); padding:5px 16px; border-radius:50px; font-size:0.8em; font-weight:700; margin-bottom:16px; }
+        .hero h1 { font-size:clamp(2em,5vw,3.2em); font-weight:900; margin-bottom:12px; }
+        .hero p { font-size:1.15em; opacity:0.9; max-width:580px; margin:0 auto; line-height:1.7; }
+        .main { max-width:1200px; margin:0 auto; padding:48px 24px; }
+        .card { background:var(--card); border-radius:16px; border:1.5px solid var(--border); padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px; }
+        .section-title { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .section-title .icon-box { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4em; flex-shrink:0; }
+        .section-title h2 { font-size:1.5em; font-weight:800; }
+        .section-title p { font-size:0.88em; color:var(--muted); margin-top:2px; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
-            color: white;
-            overflow-x: hidden;
-        }
+        /* SVG decomp viz */
+        .decomp-viz { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; margin:20px 0; }
+        .matrix-box { text-align:center; }
+        .matrix-box .label { font-size:0.78em; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin-bottom:8px; }
+        .op-symbol { font-size:2em; font-weight:900; color:var(--primary); align-self:center; }
+        .mat { display:inline-block; border:2px solid var(--border); border-radius:8px; overflow:hidden; }
+        .mat-row { display:flex; }
+        .mat-cell { width:44px; height:36px; display:flex; align-items:center; justify-content:center; font-size:0.8em; font-weight:600; border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+        .mat-cell:last-child { border-right:none; }
+        .mat-row:last-child .mat-cell { border-bottom:none; }
+        .col-u { background:#ede9fe; color:#6d28d9; }
+        .col-s { background:#dbeafe; color:#1e40af; }
+        .col-v { background:#d1fae5; color:#065f46; }
+        .col-known { background:#ede9fe; color:#6d28d9; }
+        .col-empty { background:#fef9c3; color:#92400e; font-style:italic; }
+        .col-pred { background:#d1fae5; color:#065f46; font-weight:800; }
 
-        .header {
-            text-align: center;
-            padding: 30px 20px 25px;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-        }
+        /* Latent factor explorer */
+        .factor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+        .factor-card { background:white; border-radius:12px; border:1.5px solid var(--border); padding:16px; text-align:center; }
+        .factor-card h4 { font-weight:700; font-size:0.85em; margin-bottom:6px; }
+        .factor-bar { height:8px; background:#f1f5f9; border-radius:50px; overflow:hidden; margin-top:8px; }
+        .factor-fill { height:100%; border-radius:50px; transition:width 0.5s; }
 
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 8px;
-            background: linear-gradient(45deg, #fff, #a78bfa);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+        /* 3D canvas */
+        #mf-container { width:100%; height:450px; border-radius:14px; }
+        .demo-layout { display:grid; grid-template-columns:1fr 320px; gap:24px; margin-bottom:28px; }
+        .canvas-panel { background:white; border-radius:16px; border:1.5px solid var(--border); padding:4px; box-shadow:var(--shadow-md); }
+        .ctrl-panel { display:flex; flex-direction:column; gap:14px; }
+        .ctrl-section { background:white; border-radius:14px; border:1.5px solid var(--border); padding:16px; box-shadow:var(--shadow-md); }
+        .ctrl-section h4 { font-weight:700; font-size:0.85em; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px; }
+        .btn { padding:10px 16px; border:none; border-radius:8px; cursor:pointer; font-size:0.88em; font-weight:600; transition:all 0.2s; width:100%; margin-bottom:6px; }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-outline { background:white; border:1.5px solid var(--border); color:var(--text); }
+        .btn-outline:hover { border-color:var(--primary); background:var(--primary-l); color:var(--primary-d); }
+        .btn-success { background:var(--green); color:white; }
+        .btn-danger { background:var(--rose); color:white; }
+        .result-panel { padding:14px; background:var(--primary-l); border-radius:10px; font-size:0.85em; text-align:center; min-height:50px; display:flex; align-items:center; justify-content:center; line-height:1.5; color:var(--primary-d); font-weight:500; }
 
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
+        /* k-factors slider */
+        input[type=range] { width:100%; accent-color:var(--primary); }
 
-        .main-container {
-            display: grid;
-            grid-template-columns: 1fr 420px;
-            gap: 20px;
-            padding: 20px;
-            min-height: calc(100vh - 120px);
-        }
-
-        #canvas-container {
-            position: relative;
-            background: rgba(0, 0, 0, 0.4);
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            border-radius: 15px;
-            backdrop-filter: blur(10px);
-            min-height: calc(100vh - 140px);
-            overflow: hidden;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-        }
-
-        .formula-overlay {
-            position: absolute;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 15px 30px;
-            background: rgba(0, 0, 0, 0.85);
-            border-radius: 12px;
-            font-size: 1.3em;
-            z-index: 10;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-        }
-
-        .step-indicator {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 15px 30px;
-            background: rgba(0, 0, 0, 0.8);
-            border-radius: 10px;
-            font-size: 1em;
-            z-index: 10;
-            min-width: 400px;
-            text-align: center;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-        }
-
-        .controls-panel {
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            height: fit-content;
-            max-height: calc(100vh - 140px);
-            overflow-y: auto;
-        }
-
-        .controls-panel::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .controls-panel::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-        }
-
-        .controls-panel::-webkit-scrollbar-thumb {
-            background: rgba(167, 139, 250, 0.5);
-            border-radius: 10px;
-        }
-
-        .control-group {
-            margin-bottom: 20px;
-        }
-
-        .control-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .control-group h3 {
-            margin-bottom: 12px;
-            font-size: 1.2em;
-            color: #a78bfa;
-            font-weight: 600;
-        }
-
-        .button-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .btn {
-            padding: 12px 20px;
-            font-size: 0.95em;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-weight: 600;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-            width: 100%;
-        }
-
-        .btn-primary {
-            background: linear-gradient(45deg, #a78bfa, #8b5cf6);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
-        }
-
-        .btn-secondary {
-            background: linear-gradient(45deg, #10b981, #059669);
-            color: white;
-        }
-
-        .btn-secondary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
-        }
-
-        .btn-danger {
-            background: linear-gradient(45deg, #ef4444, #dc2626);
-            color: white;
-        }
-
-        .btn-danger:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
-        }
-
-        .info-box {
-            padding: 15px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 10px;
-            border-left: 4px solid #a78bfa;
-            margin-top: 10px;
-        }
-
-        .info-box h4 {
-            color: #a78bfa;
-            margin-bottom: 8px;
-            font-size: 1em;
-        }
-
-        .info-box p {
-            font-size: 0.85em;
-            line-height: 1.5;
-            opacity: 0.9;
-        }
-
-        .matrix-preview {
-            padding: 15px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 10px;
-            font-family: 'Courier New', monospace;
-            font-size: 0.85em;
-            margin-top: 10px;
-            overflow-x: auto;
-        }
-
-        .legend {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding: 15px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 10px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.85em;
-        }
-
-        .legend-color {
-            width: 30px;
-            height: 20px;
-            border-radius: 4px;
-            flex-shrink: 0;
-        }
-
-        #result-display {
-            padding: 15px;
-            background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(139, 92, 246, 0.2));
-            border-radius: 10px;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-            font-size: 0.9em;
-            text-align: center;
-            min-height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1.5;
-        }
-
-        .info-section {
-            grid-column: 1 / -1;
-            padding: 25px;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            border-radius: 15px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .info-section h2 {
-            font-size: 1.6em;
-            margin-bottom: 18px;
-            color: #a78bfa;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-        }
-
-        .info-card {
-            padding: 18px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        .info-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(167, 139, 250, 0.3);
-        }
-
-        .info-card h4 {
-            color: #a78bfa;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-            font-weight: 600;
-        }
-
-        .info-card p {
-            line-height: 1.5;
-            opacity: 0.9;
-            font-size: 0.95em;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-        }
-
-        .calculating {
-            animation: pulse 1s ease-in-out infinite;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .fade-in {
-            animation: fadeIn 0.5s ease-out;
-        }
-
-        @media (max-width: 1200px) {
-            .main-container {
-                grid-template-columns: 1fr;
-            }
-
-            .controls-panel {
-                max-height: none;
-            }
-
-            #canvas-container {
-                min-height: 500px;
-            }
-        }
+        @media(max-width:900px) { .demo-layout { grid-template-columns:1fr; } }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>📊 Matrix Factorization (SVD)</h1>
-        <p>Interactive 3D Visualization - Decomposing Sparse Matrices into Latent Features</p>
+<nav class="topbar">
+    <div class="topbar-left">
+        <a href="index.html" class="back-btn">← Hub</a>
+        <span class="page-title">Matrix Factorization (SVD)</span>
     </div>
-
-    <div class="main-container">
-        <div id="canvas-container">
-            <div class="formula-overlay">
-                \( \mathbf{A} = \mathbf{U} \mathbf{\Sigma} \mathbf{V}^T \)
-            </div>
-            <div class="step-indicator" id="step-indicator">Click "Show Original Matrix" to begin</div>
-        </div>
-
-        <div class="controls-panel">
-            <div class="control-group">
-                <h3>🎬 SVD Decomposition Steps</h3>
-                <div class="button-group">
-                    <button class="btn btn-primary" id="show-original-btn">📊 Show Original Matrix A</button>
-                    <button class="btn btn-secondary" id="decompose-btn">⚡ Decompose (SVD)</button>
-                    <button class="btn btn-secondary" id="show-matrices-btn">🔍 Show U, Σ, V^T</button>
-                    <button class="btn btn-secondary" id="reconstruct-btn">🔄 Reconstruct Matrix</button>
-                    <button class="btn btn-secondary" id="animate-btn">🎬 Play Full Animation</button>
-                    <button class="btn btn-danger" id="reset-btn">🔄 Reset</button>
-                </div>
-            </div>
-
-            <div class="control-group">
-                <h3>💡 Key Concepts</h3>
-                <div class="info-box">
-                    <h4>What is SVD?</h4>
-                    <p><strong>Singular Value Decomposition</strong> decomposes a sparse matrix into three low-dimensional matrices with latent features and less sparsity.</p>
-                </div>
-                <div class="info-box">
-                    <h4>The Formula</h4>
-                    <p>\( \mathbf{A} = \mathbf{U} \mathbf{\Sigma} \mathbf{V}^T \)</p>
-                    <p style="margin-top: 8px;">
-                        <strong>U</strong>: n×k user-latent features<br>
-                        <strong>Σ</strong>: k×k diagonal (importance)<br>
-                        <strong>V^T</strong>: k×m movie-latent features
-                    </p>
-                </div>
-                <div class="info-box">
-                    <h4>Why Use It?</h4>
-                    <p>Handles <strong>sparsity</strong> and <strong>scalability</strong> - the two biggest challenges in collaborative filtering!</p>
-                </div>
-            </div>
-
-            <div class="control-group">
-                <h3>🎨 Legend</h3>
-                <div class="legend">
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: linear-gradient(45deg, #ef4444, #dc2626);"></div>
-                        <span>Original Matrix A (n×m)</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: linear-gradient(45deg, #3b82f6, #2563eb);"></div>
-                        <span>U Matrix (User-Latent)</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: linear-gradient(45deg, #f59e0b, #d97706);"></div>
-                        <span>Σ Matrix (Singular Values)</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: linear-gradient(45deg, #10b981, #059669);"></div>
-                        <span>V^T Matrix (Movie-Latent)</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="legend-color" style="background: linear-gradient(45deg, #a78bfa, #8b5cf6);"></div>
-                        <span>Reconstructed Matrix</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="control-group">
-                <h3>📈 Matrix Preview</h3>
-                <div class="matrix-preview" id="matrix-preview">
-                    <div style="text-align: center; opacity: 0.5;">No matrix displayed yet</div>
-                </div>
-            </div>
-
-            <div id="result-display"></div>
-        </div>
-
-        <div class="info-section">
-            <h2>📚 Understanding Matrix Factorization</h2>
-            <div class="info-grid">
-                <div class="info-card">
-                    <h4>🎯 The Challenge</h4>
-                    <p><strong>Sparsity</strong> and <strong>scalability</strong> are the biggest challenges in collaborative filtering. Real user-item matrices are mostly empty (sparse) with millions of entries.</p>
-                </div>
-                <div class="info-card">
-                    <h4>🔧 The Solution</h4>
-                    <p>Matrix Factorization decomposes the sparse matrix A into smaller, <strong>dense matrices</strong> with <strong>latent features</strong> (hidden characteristics) that explain user preferences.</p>
-                </div>
-                <div class="info-card">
-                    <h4>📊 SVD Components</h4>
-                    <p><strong>U Matrix</strong>: How much each user aligns with latent features<br>
-                    <strong>Σ Matrix</strong>: Importance of each feature<br>
-                    <strong>V^T Matrix</strong>: How much each movie fits the features</p>
-                </div>
-                <div class="info-card">
-                    <h4>🎭 Latent Features</h4>
-                    <p>Hidden characteristics like "action-lover", "comedy-fan", "sci-fi enthusiast". These aren't explicitly defined but emerge from the data patterns.</p>
-                </div>
-                <div class="info-card">
-                    <h4>✨ Benefits</h4>
-                    <p><strong>Less sparsity</strong>: Dense factor matrices fill in missing values<br>
-                    <strong>Dimensionality reduction</strong>: k << n,m<br>
-                    <strong>Better predictions</strong>: Captures underlying patterns</p>
-                </div>
-                <div class="info-card">
-                    <h4>🔮 Prediction</h4>
-                    <p>To predict user i's rating for movie j: Simply compute the dot product of row i from U·Σ with column j from V^T. This reconstructs the missing value!</p>
-                </div>
-            </div>
+    <span class="page-badge">Demo 7 of 10 · Advanced</span>
+</nav>
+<div class="hero">
+    <div class="step-num">Demo 7 · Advanced Technique</div>
+    <h1>🔢 Matrix Factorization</h1>
+    <p>Discover hidden "latent factors" — the deep taste dimensions that explain why you love what you love. The engine behind Netflix Prize.</p>
+</div>
+<div class="main">
+    <!-- CONCEPT -->
+    <div class="card" style="border-left:4px solid var(--primary);">
+        <h3 style="margin-bottom:10px;font-size:1.1em;">💡 The Core Idea</h3>
+        <p style="line-height:1.8;font-size:0.95em;">
+            Instead of comparing users directly, Matrix Factorization <strong>decomposes</strong> the rating matrix R into two smaller matrices: a User matrix (P) and an Item matrix (Q).
+            The number of columns in these matrices = number of <em>latent factors</em> (hidden taste dimensions like "sci-fi affinity" or "action preference").
+            To predict a missing rating: just take the dot product of the user's factor vector and the item's factor vector.
+        </p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;">
+            <div style="padding:14px;background:var(--primary-l);border-radius:10px;"><strong style="font-size:0.82em;color:var(--primary-d);display:block;margin-bottom:4px;">Solves Sparsity</strong><p style="font-size:0.8em;">Works even when 99% of the matrix is empty — learns from the structure of available ratings</p></div>
+            <div style="padding:14px;background:var(--blue-l);border-radius:10px;"><strong style="font-size:0.82em;color:var(--blue);display:block;margin-bottom:4px;">Discovers Patterns</strong><p style="font-size:0.8em;">Automatically discovers genre clusters, mood patterns, and hidden taste preferences</p></div>
+            <div style="padding:14px;background:var(--green-l);border-radius:10px;"><strong style="font-size:0.82em;color:var(--green);display:block;margin-bottom:4px;">Netflix Prize</strong><p style="font-size:0.8em;">Won the $1M Netflix Prize in 2009 — 10% improvement over Netflix's own algorithm</p></div>
         </div>
     </div>
 
-    <script src="matrix_factorization_demo.js"></script>
+    <!-- SVD DECOMPOSITION VISUALIZATION -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--primary-l)">⚗️</div>
+        <div><h2>Matrix Decomposition Visualized</h2><p>R ≈ P × Σ × Qᵀ — the rating matrix factored into user & item latent vectors</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:20px;">The original sparse rating matrix R is factored into: <strong style="color:#6d28d9;">P (Users × Factors)</strong> × <strong style="color:#1e40af;">Σ (Singular Values)</strong> × <strong style="color:#065f46;">Qᵀ (Factors × Items)</strong>. Reconstructing R fills in the missing ratings.</p>
+
+        <div class="decomp-viz">
+            <div class="matrix-box">
+                <div class="label">R — Ratings (5×6)</div>
+                <div class="mat" id="rMatrix"></div>
+            </div>
+            <div class="op-symbol">≈</div>
+            <div class="matrix-box">
+                <div class="label" style="color:#6d28d9;">P — Users × Factors</div>
+                <div class="mat" id="pMatrix"></div>
+            </div>
+            <div class="op-symbol">×</div>
+            <div class="matrix-box">
+                <div class="label" style="color:#1e40af;">Σ — Singular Values</div>
+                <div class="mat" id="sMatrix"></div>
+            </div>
+            <div class="op-symbol">×</div>
+            <div class="matrix-box">
+                <div class="label" style="color:#065f46;">Qᵀ — Factors × Items</div>
+                <div class="mat" id="qMatrix"></div>
+            </div>
+        </div>
+
+        <div style="padding:16px;background:var(--primary-l);border-radius:12px;border-left:4px solid var(--primary);margin-top:10px;">
+            <h4 style="color:var(--primary-d);margin-bottom:8px;font-size:0.95em;">📐 The Formula</h4>
+            <div id="mf-formula" style="text-align:center;padding:8px 0;"></div>
+            <p style="font-size:0.82em;color:var(--muted);margin-top:8px;line-height:1.6;">Where <strong>p</strong><sub>u</sub> is user u's latent factor vector and <strong>q</strong><sub>i</sub> is item i's latent factor vector. The dot product gives the predicted rating.</p>
+        </div>
+    </div>
+
+    <!-- LATENT FACTORS -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--amber-l)">🔭</div>
+        <div><h2>What Are Latent Factors?</h2><p>Hidden dimensions the algorithm discovers — no human labels them</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;">
+            The algorithm doesn't know these are "sci-fi" or "comedy" — it discovers these clusters automatically from rating patterns. We humans interpret them afterward.
+        </p>
+        <div class="factor-grid" id="factorGrid"></div>
+    </div>
+
+    <!-- 3D LATENT SPACE -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--green-l)">🌐</div>
+        <div><h2>3D Latent Factor Space</h2><p>Users and items projected into the 3D latent space. Close = similar taste/genre. Drag to rotate.</p></div>
+    </div>
+    <div class="demo-layout">
+        <div class="canvas-panel">
+            <div id="mf-container"></div>
+        </div>
+        <div class="ctrl-panel">
+            <div class="ctrl-section">
+                <h4>Number of Factors (k)</h4>
+                <div style="margin-bottom:10px;">
+                    <input type="range" min="1" max="10" value="3" id="kFactors" oninput="updateK(this.value)">
+                    <div style="display:flex;justify-content:space-between;font-size:0.78em;color:var(--muted);margin-top:4px;"><span>1</span><span id="kLabel" style="font-weight:700;color:var(--primary);">k = 3</span><span>10</span></div>
+                </div>
+                <p style="font-size:0.78em;color:var(--muted);line-height:1.5;">More factors = more expressiveness but risk of overfitting. k=10-50 is typical in production systems.</p>
+            </div>
+            <div class="ctrl-section">
+                <h4>Actions</h4>
+                <button class="btn btn-primary" onclick="showUsers()">👥 Show Users</button>
+                <button class="btn btn-success" onclick="showItems()">📦 Show Items</button>
+                <button class="btn btn-outline" onclick="showBoth()">🔀 Show Both</button>
+                <button class="btn btn-outline" onclick="toggleRotate()">▶️ Auto-Rotate</button>
+                <button class="btn btn-danger" onclick="resetMF()">↺ Reset</button>
+            </div>
+            <div class="ctrl-section">
+                <h4>Legend</h4>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:0.82em;">
+                    <div style="display:flex;align-items:center;gap:8px;"><div style="width:12px;height:12px;border-radius:50%;background:#f59e0b;"></div> Users</div>
+                    <div style="display:flex;align-items:center;gap:8px;"><div style="width:12px;height:12px;background:#10b981;border-radius:3px;"></div> Items</div>
+                    <div style="font-size:0.78em;color:var(--muted);line-height:1.5;margin-top:4px;">Close proximity = high predicted rating (user would like that item)</div>
+                </div>
+            </div>
+            <div class="result-panel" id="mf-result">Explore the 3D latent space above</div>
+        </div>
+    </div>
+
+    <!-- SPARSITY NOTE -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--blue-l)">🕳️</div>
+        <div><h2>How SVD Handles Sparsity</h2><p>Most of the rating matrix is empty — here's how SVD still works</p></div>
+    </div>
+    <div class="card">
+
+        <!-- Visual analogy row -->
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;margin-bottom:24px;">
+
+            <!-- Problem side -->
+            <div style="padding:20px;background:var(--rose-l);border-radius:14px;text-align:center;">
+                <div style="font-size:2em;margin-bottom:8px;">😰</div>
+                <strong style="font-size:0.9em;color:var(--rose);display:block;margin-bottom:6px;">The Problem</strong>
+                <p style="font-size:0.82em;color:var(--text);line-height:1.7;">
+                    Most users have only rated a handful of movies.<br>
+                    Alice and Bob may share <strong>zero</strong> movies in common — making direct similarity impossible.
+                </p>
+            </div>
+
+            <div style="font-size:2em;color:var(--muted);text-align:center;">→</div>
+
+            <!-- Solution side -->
+            <div style="padding:20px;background:var(--green-l);border-radius:14px;text-align:center;">
+                <div style="font-size:2em;margin-bottom:8px;">💡</div>
+                <strong style="font-size:0.9em;color:var(--green);display:block;margin-bottom:6px;">SVD's Answer</strong>
+                <p style="font-size:0.82em;color:var(--text);line-height:1.7;">
+                    Don't compare users directly. Instead, compress everyone into a few <strong>taste dimensions</strong> (latent factors) learned from the ratings that <em>do</em> exist.
+                </p>
+            </div>
+        </div>
+
+        <!-- Simple 3-step explanation -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+            <div style="padding:16px;border-radius:12px;background:#f8fafc;border:1.5px solid var(--border);text-align:center;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:white;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">1</div>
+                <strong style="font-size:0.85em;display:block;margin-bottom:6px;">Skip the blanks</strong>
+                <p style="font-size:0.78em;color:var(--muted);line-height:1.6;">Missing cells are simply ignored — never assumed to be zero.</p>
+            </div>
+            <div style="padding:16px;border-radius:12px;background:#f8fafc;border:1.5px solid var(--border);text-align:center;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:white;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">2</div>
+                <strong style="font-size:0.85em;display:block;margin-bottom:6px;">Find hidden tastes</strong>
+                <p style="font-size:0.78em;color:var(--muted);line-height:1.6;">From available ratings, learn that Alice loves Sci-Fi and Bob loves Comedy.</p>
+            </div>
+            <div style="padding:16px;border-radius:12px;background:#f8fafc;border:1.5px solid var(--border);text-align:center;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);color:white;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">3</div>
+                <strong style="font-size:0.85em;display:block;margin-bottom:6px;">Fill the gaps</strong>
+                <p style="font-size:0.78em;color:var(--muted);line-height:1.6;">Use those taste scores to predict any missing rating — even for movies never seen before.</p>
+            </div>
+        </div>
+
+        <!-- One-line takeaway -->
+        <div style="padding:14px 18px;background:var(--primary-l);border-radius:10px;border-left:4px solid var(--primary);font-size:0.88em;line-height:1.7;color:var(--primary-d);">
+            <strong>Bottom line:</strong> SVD never looks at empty cells. It learns taste profiles from what users <em>did</em> rate, then uses those profiles to predict what they <em>would</em> rate — bridging any gap in the matrix.
+        </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#8b5cf6,#4f46e5);color:white;border:none;">
+        <h3 style="margin-bottom:12px;">🚀 What's next?</h3>
+        <p style="opacity:0.9;font-size:0.9em;margin-bottom:16px;">Matrix Factorization handles sparsity but treats all users uniformly. Clustering groups similar users together for even more efficient recommendations at scale.</p>
+        <a href="clustering_recommendation_demo.html" style="display:inline-block;background:white;color:#7c3aed;padding:10px 24px;border-radius:10px;font-weight:700;text-decoration:none;font-size:0.9em;">Next: Clustering Systems →</a>
+    </div>
+</div>
+
+<script>
+// ── MATRIX DISPLAYS ──
+const users = ['Alice','Bob','Carol','Dave','Eve'];
+const items = ['Aveng','Office','Interst','BkBad','Incep','Friends'];
+const R = [
+    [5,0,0,5,4,0],[4,5,0,0,3,4],[0,0,5,4,4,0],[3,0,0,5,0,2],[4,3,3,0,0,5]
+];
+const Rpred = [
+    [null,3.8,3.2,null,null,2.9],[null,null,4.1,3.3,null,null],
+    [3.7,2.4,null,null,null,3.2],[null,2.8,3.9,null,3.5,null],[null,null,null,4.2,3.8,null]
+];
+
+function buildMat(id, data, cls) {
+    const mat = document.getElementById(id); mat.innerHTML='';
+    data.forEach(row => {
+        const div = document.createElement('div'); div.className='mat-row';
+        row.forEach(v => {
+            const c = document.createElement('div'); c.className='mat-cell '+cls;
+            c.textContent = v; div.appendChild(c);
+        }); mat.appendChild(div);
+    });
+}
+
+// P matrix (users × 2 factors)
+const P = [[0.9,0.3],[0.7,0.8],[0.2,0.9],[0.6,0.2],[0.8,0.5]];
+const S = [[3.2,0],[0,1.8]];
+const Qt = [[0.8,0.2,0.1,0.7,0.9,0.3],[0.3,0.9,0.8,0.4,0.5,0.7]];
+
+buildMat('rMatrix', R.map((row,i)=>row.map((v,j)=>v>0?v+(Rpred[i][j]?'':''):Rpred[i][j]?'~'+Rpred[i][j].toFixed(1):'—')), 'col-known');
+// Rebuild with color classes
+document.getElementById('rMatrix').innerHTML='';
+R.forEach((row,i)=>{
+    const div=document.createElement('div');div.className='mat-row';
+    row.forEach((v,j)=>{
+        const c=document.createElement('div');c.className='mat-cell';
+        if(v>0){c.className+=' col-known';c.textContent=v+'★';}
+        else if(Rpred[i][j]){c.className+=' col-pred';c.textContent='~'+Rpred[i][j].toFixed(1);}
+        else{c.className+=' col-empty';c.textContent='?';}
+        div.appendChild(c);
+    }); document.getElementById('rMatrix').appendChild(div);
+});
+
+buildMat('pMatrix', P.map(r=>r.map(v=>v.toFixed(1))), 'col-u');
+buildMat('sMatrix', S.map(r=>r.map(v=>v.toFixed(1))), 'col-s');
+buildMat('qMatrix', Qt.map(r=>r.map(v=>v.toFixed(1))), 'col-v');
+
+// ── LATENT FACTORS ──
+const factors = [
+    { name:'Factor 1 — "Action/Sci-Fi"', items:['Avengers','Inception','Interstellar'], color:'#8b5cf6' },
+    { name:'Factor 2 — "Comedy/Light"', items:['The Office','Friends'], color:'#0891b2' },
+    { name:'Factor 3 — "Drama/Serious"', items:['Breaking Bad','Interstellar'], color:'#059669' },
+];
+const fGrid = document.getElementById('factorGrid');
+users.forEach((u,i)=>{
+    fGrid.innerHTML += `
+    <div class="factor-card">
+        <div style="font-size:1.4em;margin-bottom:4px;">👤</div>
+        <h4>${u}</h4>
+        ${factors.map((f,fi)=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:0.78em;">
+            <span style="color:var(--muted);">F${fi+1}</span>
+            <span style="font-weight:700;color:${f.color};">${P[i][fi%2].toFixed(2)}</span>
+        </div>
+        <div class="factor-bar"><div class="factor-fill" style="width:${P[i][fi%2]*100}%;background:${f.color};"></div></div>
+        `).join('')}
+    </div>`;
+});
+
+// ── 3D LATENT SPACE ──
+let mfScene, mfCamera, mfRenderer, mfControls, mfAutoRotate=false;
+const userPos3d = [[0,2,1],[2,3,-1],[-1,1,3],[3,-1,2],[-2,2,-2]];
+const itemPos3d = [[1,3,0],[3,1,-2],[-1,2,4],[2,-2,1],[0,4,-1],[-3,1,3]];
+
+function initMF() {
+    const c = document.getElementById('mf-container');
+    mfScene = new THREE.Scene(); mfScene.background=new THREE.Color(0xf8fafc);
+    mfCamera = new THREE.PerspectiveCamera(60,c.clientWidth/c.clientHeight,0.1,1000);
+    mfCamera.position.set(12,8,12);
+    mfRenderer = new THREE.WebGLRenderer({antialias:true});
+    mfRenderer.setSize(c.clientWidth,c.clientHeight); mfRenderer.setPixelRatio(window.devicePixelRatio);
+    c.appendChild(mfRenderer.domElement);
+    mfControls = new THREE.OrbitControls(mfCamera,mfRenderer.domElement); mfControls.enableDamping=true;
+    mfScene.add(new THREE.AmbientLight(0xffffff,0.7));
+    const dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(10,20,10); mfScene.add(dl);
+    mfScene.add(new THREE.GridHelper(30,15,0xe2e8f0,0xe2e8f0));
+    showBoth();
+    (function loop(){requestAnimationFrame(loop);mfControls.update();if(mfAutoRotate)mfScene.rotation.y+=0.003;mfRenderer.render(mfScene,mfCamera);})();
+}
+
+function clearMF() { mfScene.children.filter(c=>c.isMesh||c.isSprite||c.isLine).forEach(c=>mfScene.remove(c)); }
+
+function addLabel3d(text,x,y,z,bg) {
+    const cv=document.createElement('canvas');cv.width=100;cv.height=32;
+    const cx=cv.getContext('2d'); cx.fillStyle=bg; cx.roundRect(0,0,100,32,6); cx.fill();
+    cx.fillStyle='white'; cx.font='bold 13px Inter'; cx.textAlign='center'; cx.fillText(text,50,22);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));
+    sp.position.set(x,y+1.3,z); sp.scale.set(2,0.64,1); mfScene.add(sp);
+}
+
+function showUsers() {
+    clearMF();
+    userPos3d.forEach((p,i)=>{
+        const m=new THREE.Mesh(new THREE.SphereGeometry(0.8,32,32),new THREE.MeshPhongMaterial({color:0xf59e0b,shininess:100}));
+        m.position.set(...p); mfScene.add(m); addLabel3d(users[i],p[0],p[1],p[2],'rgba(245,158,11,0.9)');
+    });
+    document.getElementById('mf-result').textContent='👥 Users placed in 3D latent space. Similar users are close together.';
+}
+function showItems() {
+    clearMF();
+    itemPos3d.forEach((p,i)=>{
+        const m=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,0.9),new THREE.MeshPhongMaterial({color:0x10b981,shininess:100}));
+        m.position.set(...p); mfScene.add(m); addLabel3d(items[i],p[0],p[1],p[2],'rgba(16,185,129,0.9)');
+    });
+    document.getElementById('mf-result').textContent='📦 Items placed in 3D latent space. Similar genre items are close.';
+}
+function showBoth() {
+    showUsers(); showItems();
+    // Draw lines between close user-item pairs
+    userPos3d.forEach((up,i)=>{
+        itemPos3d.forEach((ip,j)=>{
+            const d=Math.sqrt(up.reduce((s,v,k)=>(s+(v-ip[k])**2),0));
+            if(d<4) {
+                const mat=new THREE.LineBasicMaterial({color:0xe2e8f0});
+                const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...up),new THREE.Vector3(...ip)]);
+                mfScene.add(new THREE.Line(geo,mat));
+            }
+        });
+    });
+    document.getElementById('mf-result').textContent='Users (spheres) and Items (cubes) in the shared latent space.';
+}
+function toggleRotate(){mfAutoRotate=!mfAutoRotate; document.querySelector('[onclick="toggleRotate()"]').textContent=mfAutoRotate?'⏸ Stop':'▶️ Auto-Rotate';}
+function resetMF(){showBoth();}
+function updateK(v){document.getElementById('kLabel').textContent='k = '+v;}
+
+// ── RENDER FORMULA ──
+(function renderMF() {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js';
+    s.onload = () => {
+        document.getElementById('mf-formula').innerHTML = katex.renderToString(
+            '\\hat{r}_{ui} = \\mathbf{p}_u \\cdot \\mathbf{q}_i = \\sum_{k} p_{uk} \\times q_{ik}',
+            {throwOnError:false, displayMode:true}
+        );
+    };
+    document.head.appendChild(s);
+})();
+
+initMF();
+window.addEventListener('resize',()=>{const c=document.getElementById('mf-container');mfCamera.aspect=c.clientWidth/c.clientHeight;mfCamera.updateProjectionMatrix();mfRenderer.setSize(c.clientWidth,c.clientHeight);});
+</script>
 </body>
 </html>

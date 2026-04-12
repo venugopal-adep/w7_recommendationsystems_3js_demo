@@ -3,521 +3,255 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Co-Clustering (Biclustering) Recommendation System - Interactive 3D Demo</title>
+    <title>Co-Clustering — Interactive Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary:#0891b2; --primary-l:#cffafe; --primary-d:#0e7490;
+            --violet:#7c3aed; --violet-l:#ede9fe;
+            --amber:#d97706; --amber-l:#fef3c7;
+            --green:#059669; --green-l:#d1fae5;
+            --rose:#e11d48; --rose-l:#ffe4e6;
+            --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+            --bg:#f8fafc; --card:#ffffff;
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.05);
         }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+        .topbar { background:white; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+        .topbar-left { display:flex; align-items:center; gap:12px; }
+        .back-btn { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.85em; font-weight:500; padding:6px 12px; border:1px solid var(--border); border-radius:8px; }
+        .back-btn:hover { background:var(--bg); }
+        .page-title { font-weight:700; font-size:1.05em; }
+        .page-badge { background:var(--primary-l); color:var(--primary-d); font-size:0.75em; font-weight:700; padding:4px 12px; border-radius:50px; text-transform:uppercase; }
+        .hero { background:linear-gradient(135deg,#0891b2,#7c3aed,#e11d48); color:white; padding:60px 28px 70px; text-align:center; position:relative; overflow:hidden; }
+        .hero::after { content:''; position:absolute; bottom:-1px; left:0; right:0; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60Z' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat bottom; background-size:cover; height:60px; }
+        .step-num { display:inline-block; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); padding:5px 16px; border-radius:50px; font-size:0.8em; font-weight:700; margin-bottom:16px; }
+        .hero h1 { font-size:clamp(2em,5vw,3.2em); font-weight:900; margin-bottom:12px; }
+        .hero p { font-size:1.15em; opacity:0.9; max-width:580px; margin:0 auto; line-height:1.7; }
+        .main { max-width:1200px; margin:0 auto; padding:48px 24px; }
+        .card { background:var(--card); border-radius:16px; border:1.5px solid var(--border); padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px; }
+        .section-title { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .section-title .icon-box { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4em; flex-shrink:0; }
+        .section-title h2 { font-size:1.5em; font-weight:800; }
+        .section-title p { font-size:0.88em; color:var(--muted); margin-top:2px; }
+        .btn { padding:10px 22px; border-radius:10px; border:none; cursor:pointer; font-size:0.88em; font-weight:600; transition:all 0.2s; }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-outline { background:white; border:1.5px solid var(--border); color:var(--text); }
+        .btn-outline:hover { border-color:var(--primary); background:var(--primary-l); color:var(--primary-d); }
+        canvas { display:block; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            overflow: hidden;
-            color: #ffffff;
-        }
-
-        .header {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            z-index: 100;
-            text-align: center;
-        }
-
-        h1 {
-            font-size: 2.2em;
-            font-weight: 700;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 5px;
-        }
-
-        .subtitle {
-            font-size: 1.1em;
-            opacity: 0.9;
-            font-weight: 300;
-        }
-
-        .main-container {
-            display: grid;
-            grid-template-columns: 1fr 420px;
-            height: 100vh;
-            padding-top: 100px;
-        }
-
-        #canvas-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-        }
-
-        .controls-panel {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(15px);
-            padding: 25px;
-            overflow-y: auto;
-            border-left: 2px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section {
-            margin-bottom: 25px;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section h3 {
-            margin-bottom: 15px;
-            color: #a78bfa;
-            font-size: 1.2em;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 14px 20px;
-            margin: 8px 0;
-            border: none;
-            border-radius: 8px;
-            font-size: 1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-
-        .btn-success:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
-        }
-
-        .btn-warning {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: white;
-        }
-
-        .btn-warning:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white;
-        }
-
-        .btn-danger:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
-        }
-
-        .slider-container {
-            margin: 15px 0;
-        }
-
-        .slider-container label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 0.95em;
-            color: #e0e0e0;
-        }
-
-        .slider-container input[type="range"] {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: rgba(255, 255, 255, 0.2);
-            outline: none;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-
-        .slider-container input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #a78bfa;
-            cursor: pointer;
-            box-shadow: 0 2px 8px rgba(167, 139, 250, 0.5);
-        }
-
-        .slider-value {
-            display: inline-block;
-            margin-left: 10px;
-            padding: 4px 12px;
-            background: rgba(167, 139, 250, 0.3);
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 0.95em;
-        }
-
-        #step-indicator {
-            padding: 15px;
-            background: rgba(167, 139, 250, 0.2);
-            border-left: 4px solid #a78bfa;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            font-size: 0.95em;
-            line-height: 1.5;
-        }
-
-        #result-display {
-            padding: 15px;
-            background: rgba(16, 185, 129, 0.2);
-            border-left: 4px solid #10b981;
-            border-radius: 6px;
-            margin-top: 15px;
-            min-height: 60px;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        #result-display.calculating {
-            background: rgba(245, 158, 11, 0.2);
-            border-left-color: #f59e0b;
-        }
-
-        #result-display.fade-in {
-            animation: fadeIn 0.5s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .info-box {
-            background: rgba(59, 130, 246, 0.2);
-            padding: 15px;
-            border-radius: 8px;
-            margin: 10px 0;
-            border-left: 4px solid #3b82f6;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        .info-box strong {
-            color: #60a5fa;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .legend {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-            margin-top: 15px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 6px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .formula-overlay {
-            position: absolute;
-            top: 120px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(10px);
-            padding: 15px 30px;
-            border-radius: 12px;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-            z-index: 50;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-        }
-
-        .stats-panel {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .stat-box {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 1.8em;
-            font-weight: 700;
-            color: #a78bfa;
-            display: block;
-        }
-
-        .stat-label {
-            font-size: 0.85em;
-            opacity: 0.8;
-            margin-top: 4px;
-        }
-
-        .education-section {
-            margin-top: 20px;
-            padding: 15px;
-            background: rgba(139, 92, 246, 0.1);
-            border-radius: 10px;
-            border: 1px solid rgba(139, 92, 246, 0.3);
-        }
-
-        .education-section h4 {
-            color: #a78bfa;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .education-section ul {
-            margin-left: 20px;
-            line-height: 1.8;
-            font-size: 0.9em;
-        }
-
-        .education-section li {
-            margin: 5px 0;
-        }
-
-        .bicluster-box {
-            background: rgba(236, 72, 153, 0.2);
-            padding: 12px;
-            border-radius: 8px;
-            margin: 8px 0;
-            border-left: 4px solid #ec4899;
-            font-size: 0.9em;
-        }
-
-        .bicluster-box strong {
-            color: #f9a8d4;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: rgba(167, 139, 250, 0.5);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(167, 139, 250, 0.7);
-        }
+        /* matrix display */
+        .matrix-layout { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:28px; }
+        .mat-wrap { overflow-x:auto; }
+        .mat-table { border-collapse:collapse; font-size:0.82em; }
+        .mat-table th, .mat-table td { padding:8px 12px; text-align:center; border:1px solid var(--border); }
+        .mat-table th { background:#f1f5f9; font-weight:700; font-size:0.75em; text-transform:uppercase; color:var(--muted); }
+        .cell-r { background:#ede9fe!important; color:#6d28d9!important; font-weight:700!important; }
+        .cell-g { background:#d1fae5!important; color:#065f46!important; font-weight:700!important; }
+        .cell-b { background:#dbeafe!important; color:#1e40af!important; font-weight:700!important; }
+        .cell-a { background:#fef3c7!important; color:#92400e!important; font-weight:700!important; }
+        .cell-empty { background:#f8fafc!important; color:#94a3b8!important; }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <script>
-        window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']],
-                displayMath: [['$$', '$$'], ['\\[', '\\]']]
-            }
-        };
-    </script>
 </head>
 <body>
-    <div class="header">
-        <h1>🎭 Co-Clustering (Biclustering) Recommendation System</h1>
-        <p class="subtitle">Simultaneous Clustering of Users AND Items for Better Recommendations</p>
+<nav class="topbar">
+    <div class="topbar-left">
+        <a href="index.html" class="back-btn">← Hub</a>
+        <span class="page-title">Co-Clustering Recommendations</span>
     </div>
-
-    <div class="formula-overlay">
-        <div style="font-size: 1.1em;">
-            \[ \min_{U,V} \sum_{i,j} (r_{ij} - \sum_{k,l} u_{ik} \cdot v_{jl})^2 \]
-        </div>
-    </div>
-
-    <div class="main-container">
-        <div id="canvas-container"></div>
-
-        <div class="controls-panel">
-            <div id="step-indicator">
-                🚀 Click "Generate Data" to create users and items with ratings
+    <span class="page-badge">Demo 9 of 10 · Advanced</span>
+</nav>
+<div class="hero">
+    <div class="step-num">Demo 9 · Bi-Clustering</div>
+    <h1>🔗 Co-Clustering Systems</h1>
+    <p>Simultaneously cluster both users AND items — revealing block structures that standard clustering misses. Excellent for extremely sparse matrices.</p>
+</div>
+<div class="main">
+    <div class="card" style="border-left:4px solid var(--primary);">
+        <h3 style="margin-bottom:10px;font-size:1.1em;">💡 Co-Clustering vs. Regular Clustering</h3>
+        <p style="line-height:1.8;font-size:0.95em;">
+            Regular clustering puts users into groups. Co-Clustering goes one step further: it simultaneously groups users AND items into matching pairs.
+            Result: each (user-cluster, item-cluster) pair forms a "block" with its own predicted rating.
+            Missing values are filled using the block's average — extremely robust to sparsity.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+            <div style="padding:16px;background:var(--primary-l);border-radius:10px;">
+                <strong style="color:var(--primary-d);display:block;margin-bottom:6px;">Regular Clustering</strong>
+                <p style="font-size:0.82em;line-height:1.6;">Groups users separately. Items remain un-grouped. Prediction per cluster = average of all cluster members' ratings for that item.</p>
             </div>
-
-            <div class="control-section">
-                <h3>📊 Dataset Configuration</h3>
-                <div class="slider-container">
-                    <label>
-                        Number of Users: <span class="slider-value" id="users-value">25</span>
-                    </label>
-                    <input type="range" id="users-slider" min="15" max="40" value="25" step="5">
-                </div>
-                <div class="slider-container">
-                    <label>
-                        Number of Items: <span class="slider-value" id="items-value">20</span>
-                    </label>
-                    <input type="range" id="items-slider" min="15" max="35" value="20" step="5">
-                </div>
-                <div class="slider-container">
-                    <label>
-                        User Clusters: <span class="slider-value" id="user-clusters-value">3</span>
-                    </label>
-                    <input type="range" id="user-clusters-slider" min="2" max="5" value="3" step="1">
-                </div>
-                <div class="slider-container">
-                    <label>
-                        Item Clusters: <span class="slider-value" id="item-clusters-value">3</span>
-                    </label>
-                    <input type="range" id="item-clusters-slider" min="2" max="5" value="3" step="1">
-                </div>
-                <button class="btn btn-primary" id="generate-btn">🎲 Generate Data</button>
-            </div>
-
-            <div class="control-section">
-                <h3>🔄 Co-Clustering Process</h3>
-                <button class="btn btn-success" id="cluster-users-btn">👥 Cluster Users</button>
-                <button class="btn btn-warning" id="cluster-items-btn">🎬 Cluster Items</button>
-                <button class="btn btn-primary" id="form-biclusters-btn">🎭 Form Biclusters</button>
-                <button class="btn btn-success" id="run-complete-btn">⚡ Run Complete Co-Clustering</button>
-            </div>
-
-            <div class="control-section">
-                <h3>🎭 Bicluster Selection</h3>
-                <button class="btn btn-primary" id="select-all-btn">✅ Select All Biclusters</button>
-                <button class="btn btn-warning" id="deselect-all-btn">❌ Deselect All</button>
-                <div class="info-box" style="margin-top: 15px; font-size: 0.9em;">
-                    💡 <strong>Click on any bicluster box</strong> in the 3D view to select/unselect it. 
-                    Selected clusters are highlighted in <span style="color: #ffd700;">gold</span>.
-                </div>
-            </div>
-
-            <div class="control-section">
-                <h3>💡 Recommendations</h3>
-                <button class="btn btn-warning" id="show-recommend-btn">🎁 Show Bicluster Recommendations</button>
-                <button class="btn btn-danger" id="reset-btn">🔄 Reset Demo</button>
-            </div>
-
-            <div class="stats-panel">
-                <div class="stat-box">
-                    <span class="stat-value" id="user-cluster-count">0</span>
-                    <span class="stat-label">User Clusters</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="item-cluster-count">0</span>
-                    <span class="stat-label">Item Clusters</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="bicluster-count">0</span>
-                    <span class="stat-label">Biclusters</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="rating-count">0</span>
-                    <span class="stat-label">Ratings</span>
-                </div>
-            </div>
-
-            <div id="result-display"></div>
-
-            <div class="info-box">
-                <strong>🎭 Co-Clustering Advantage:</strong>
-                Unlike traditional clustering (users OR items), 
-                co-clustering finds patterns in BOTH dimensions 
-                simultaneously, creating user-item biclusters 
-                with shared preferences.
-            </div>
-
-            <div class="legend">
-                <div style="font-weight: 600; margin-bottom: 5px; color: #a78bfa;">🎨 Legend (High Contrast Colors):</div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ff6b35;"></div>
-                    <span>👥 Users - Orange/Red</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #06ffa5;"></div>
-                    <span>🎬 Items - Bright Green</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ffe66d;"></div>
-                    <span>⭐ High Ratings - Yellow</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #3a86ff;"></div>
-                    <span>📉 Low Ratings - Blue</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ff006e;"></div>
-                    <span>🎭 Biclusters - Hot Pink</span>
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>📚 Why Co-Clustering?</h4>
-                <ul>
-                    <li><strong>Dual Perspective:</strong> Cluster users AND items together</li>
-                    <li><strong>Better Patterns:</strong> Find user groups who like item groups</li>
-                    <li><strong>Reduced Sparsity:</strong> Dense biclusters from sparse data</li>
-                    <li><strong>Interpretability:</strong> Clear user-item segments</li>
-                    <li><strong>Scalability:</strong> Efficient for large datasets</li>
-                    <li><strong>Cold Start:</strong> New users/items join existing biclusters</li>
-                </ul>
-            </div>
-
-            <div class="education-section">
-                <h4>🎯 Example Biclusters:</h4>
-                <div class="bicluster-box">
-                    <strong>Bicluster 1:</strong> Young users × Action movies
-                </div>
-                <div class="bicluster-box">
-                    <strong>Bicluster 2:</strong> Family users × Animation films
-                </div>
-                <div class="bicluster-box">
-                    <strong>Bicluster 3:</strong> Adult users × Drama series
-                </div>
+            <div style="padding:16px;background:var(--green-l);border-radius:10px;">
+                <strong style="color:var(--green);display:block;margin-bottom:6px;">Co-Clustering ★</strong>
+                <p style="font-size:0.82em;line-height:1.6;">Groups users AND items simultaneously. Each block (user-group × item-group) has its own average. Better predictions for sparse data.</p>
             </div>
         </div>
     </div>
 
-    <script src="coclustering_recommendation_demo.js"></script>
+    <!-- VISUAL COMPARISON -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--primary-l)">👁️</div>
+        <div><h2>The Matrix Reordering</h2><p>Co-clustering reorders the matrix to reveal block structure</p></div>
+    </div>
+    <div class="matrix-layout">
+        <div>
+            <h4 style="margin-bottom:12px;font-size:1em;">Before — Random Order</h4>
+            <p style="font-size:0.82em;color:var(--muted);margin-bottom:12px;">The rating matrix looks noisy. No obvious patterns visible.</p>
+            <div class="mat-wrap"><table class="mat-table" id="beforeMatrix"></table></div>
+        </div>
+        <div>
+            <h4 style="margin-bottom:12px;font-size:1em;">After Co-Clustering — Block Structure Revealed</h4>
+            <p style="font-size:0.82em;color:var(--muted);margin-bottom:12px;">Users and items reordered by cluster. Colored blocks = (user-cluster, item-cluster) pairs. Predictions fill empty cells within each block.</p>
+            <div class="mat-wrap"><table class="mat-table" id="afterMatrix"></table></div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE CANVAS -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--violet-l)">🎨</div>
+        <div><h2>Block Structure Visualized</h2><p>Color-coded blocks show (user-cluster, item-cluster) pairs — each predicts its own average rating</p></div>
+    </div>
+    <div class="card">
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="showBlocks()">🎨 Show Blocks</button>
+            <button class="btn btn-outline" onclick="showPredictions()">🔮 Show Predictions</button>
+            <button class="btn btn-outline" onclick="resetViz()">↺ Original</button>
+        </div>
+        <canvas id="coclusterCanvas" width="700" height="400" style="border-radius:10px;border:1px solid var(--border);"></canvas>
+        <div id="coStatus" style="margin-top:12px;padding:12px 16px;background:var(--primary-l);border-radius:10px;font-size:0.88em;color:var(--primary-d);font-weight:500;">
+            Click "Show Blocks" to see the co-cluster block structure.
+        </div>
+    </div>
+
+    <!-- BLOCK AVERAGES TABLE -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--amber-l)">📊</div>
+        <div><h2>Block Average Ratings</h2><p>Each (user-cluster, item-cluster) pair has its own predicted rating baseline</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;">To predict user u's rating for item i: start with the global average, add the user-cluster offset, add the item-cluster offset, subtract the block average. This decomposes the rating into interpretable components.</p>
+        <div style="overflow-x:auto;">
+            <table style="border-collapse:collapse;font-size:0.85em;width:100%;">
+                <thead><tr>
+                    <th style="padding:10px 14px;background:#f1f5f9;text-align:left;font-size:0.78em;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);border:1px solid var(--border);">Block</th>
+                    <th style="padding:10px 14px;background:#f1f5f9;text-align:center;border:1px solid var(--border);">User Cluster</th>
+                    <th style="padding:10px 14px;background:#f1f5f9;text-align:center;border:1px solid var(--border);">Item Cluster</th>
+                    <th style="padding:10px 14px;background:#f1f5f9;text-align:center;border:1px solid var(--border);">Avg Rating</th>
+                    <th style="padding:10px 14px;background:#f1f5f9;text-align:left;border:1px solid var(--border);">Interpretation</th>
+                </tr></thead>
+                <tbody>
+                    <tr><td style="padding:10px;border:1px solid var(--border);"><span style="display:inline-block;width:12px;height:12px;background:#7c3aed;border-radius:3px;margin-right:6px;"></span>Block 1</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Action Fans</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Action/Thriller</td><td style="padding:10px;border:1px solid var(--border);text-align:center;font-weight:700;color:#7c3aed;">4.6 ★</td><td style="padding:10px;border:1px solid var(--border);font-size:0.82em;color:var(--muted);">Action fans love action movies — high agreement</td></tr>
+                    <tr><td style="padding:10px;border:1px solid var(--border);"><span style="display:inline-block;width:12px;height:12px;background:#059669;border-radius:3px;margin-right:6px;"></span>Block 2</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Sci-Fi Lovers</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Sci-Fi/Cerebral</td><td style="padding:10px;border:1px solid var(--border);text-align:center;font-weight:700;color:#059669;">4.8 ★</td><td style="padding:10px;border:1px solid var(--border);font-size:0.82em;color:var(--muted);">Highest agreement block — sci-fi fans are loyal</td></tr>
+                    <tr><td style="padding:10px;border:1px solid var(--border);"><span style="display:inline-block;width:12px;height:12px;background:#f59e0b;border-radius:3px;margin-right:6px;"></span>Block 3</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Drama Fans</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Drama/Series</td><td style="padding:10px;border:1px solid var(--border);text-align:center;font-weight:700;color:#d97706;">4.3 ★</td><td style="padding:10px;border:1px solid var(--border);font-size:0.82em;color:var(--muted);">Drama fans enjoy quality long-form content</td></tr>
+                    <tr><td style="padding:10px;border:1px solid var(--border);"><span style="display:inline-block;width:12px;height:12px;background:#e11d48;border-radius:3px;margin-right:6px;"></span>Block 4</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Action Fans</td><td style="padding:10px;border:1px solid var(--border);text-align:center;">Sci-Fi/Cerebral</td><td style="padding:10px;border:1px solid var(--border);text-align:center;font-weight:700;color:#e11d48;">3.2 ★</td><td style="padding:10px;border:1px solid var(--border);font-size:0.82em;color:var(--muted);">Cross-cluster: weaker fit, but still informative</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#0891b2,#e11d48);color:white;border:none;">
+        <h3 style="margin-bottom:12px;">🚀 Final Demo: Hybrid Systems</h3>
+        <p style="opacity:0.9;font-size:0.9em;margin-bottom:16px;">You've mastered all individual techniques! The final demo shows how Netflix, Amazon, and Spotify combine all these methods into state-of-the-art hybrid systems.</p>
+        <a href="hybrid_recommendation_demo.html" style="display:inline-block;background:white;color:#0e7490;padding:10px 24px;border-radius:10px;font-weight:700;text-decoration:none;font-size:0.9em;">Final Demo: Hybrid Systems →</a>
+    </div>
+</div>
+
+<script>
+const users = ['Alice','Bob','Carol','Dave','Eve','Frank'];
+const items = ['Aveng','Incept','Interst','Office','BkBad','Friends'];
+const R = [[5,4,0,0,4,0],[4,0,5,0,0,3],[0,5,4,0,5,0],[3,0,0,5,0,4],[0,3,4,4,0,0],[5,0,0,0,3,4]];
+const blockColors = {'00':'rgba(124,58,237,0.15)','01':'rgba(124,58,237,0.05)','10':'rgba(5,150,105,0.15)','11':'rgba(5,150,105,0.05)','20':'rgba(245,158,11,0.15)','21':'rgba(245,158,11,0.05)'};
+const userClusters = [0,0,1,2,1,2]; // 0=action, 1=scifi, 2=drama
+const itemClusters = [0,0,1,2,2,2]; // 0=action, 1=scifi, 2=comedy/drama
+const clusterColorArr = ['#7c3aed','#059669','#f59e0b'];
+
+// Build BEFORE matrix (original order)
+const bt = document.getElementById('beforeMatrix');
+bt.innerHTML=`<thead><tr><th></th>${items.map(it=>`<th>${it}</th>`).join('')}</tr></thead><tbody>${
+    users.map((u,i)=>`<tr><td style="font-weight:700;">${u}</td>${
+        R[i].map(v=>`<td class="${v>0?'cell-r':'cell-empty'}">${v||'—'}</td>`).join('')
+    }</tr>`).join('')
+}</tbody>`;
+
+// Build AFTER matrix (sorted by clusters)
+const uOrder=[0,1,2,4,3,5]; const iOrder=[0,1,2,4,3,5];
+const at=document.getElementById('afterMatrix');
+const bColors=['cell-r','cell-g','cell-b','cell-a'];
+at.innerHTML=`<thead><tr><th></th>${iOrder.map(j=>`<th>${items[j]}</th>`).join('')}</tr></thead><tbody>${
+    uOrder.map(i=>`<tr><td style="font-weight:700;">${users[i]}</td>${
+        iOrder.map(j=>{
+            const bc=bColors[(userClusters[i]+itemClusters[j])%4];
+            return `<td class="${R[i][j]>0?bc:'cell-empty'}">${R[i][j]||'—'}</td>`;
+        }).join('')
+    }</tr>`).join('')
+}</tbody>`;
+
+// Canvas
+const cv=document.getElementById('coclusterCanvas'); const ctx=cv.getContext('2d');
+const CW=cv.width, CH=cv.height;
+const cellW=Math.floor((CW-60)/items.length), cellH=Math.floor((CH-60)/users.length);
+const padX=60, padY=40;
+
+function drawBase() {
+    ctx.clearRect(0,0,CW,CH); ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,CW,CH);
+    users.forEach((u,i)=>{ctx.fillStyle='#64748b';ctx.font='bold 11px Inter';ctx.textAlign='right';ctx.fillText(u,padX-5,padY+i*cellH+cellH/2+4);});
+    items.forEach((it,j)=>{ctx.fillStyle='#64748b';ctx.font='bold 10px Inter';ctx.textAlign='center';ctx.fillText(it,padX+j*cellW+cellW/2,padY-6);});
+}
+
+function showBlocks() {
+    drawBase();
+    const bColorMap=[[0x7c3aed,0x4f46e5],[0x059669,0x0891b2],[0xd97706,0xe11d48]];
+    users.forEach((u,i)=>{
+        items.forEach((it,j)=>{
+            const uc=userClusters[i], ic=itemClusters[j];
+            const hex=bColorMap[Math.min(uc,2)][Math.min(ic,1)];
+            const r=(hex>>16)&255, g=(hex>>8)&255, b=hex&255;
+            ctx.fillStyle=`rgba(${r},${g},${b},${uc===ic?0.3:0.08})`;
+            ctx.fillRect(padX+j*cellW,padY+i*cellH,cellW-1,cellH-1);
+            if(R[i][j]>0){
+                ctx.fillStyle=`rgb(${r},${g},${b})`;
+                ctx.font='bold 13px Inter'; ctx.textAlign='center';
+                ctx.fillText(R[i][j],padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+5);
+            } else {
+                ctx.fillStyle='#94a3b8'; ctx.font='11px Inter'; ctx.textAlign='center';
+                ctx.fillText('—',padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+5);
+            }
+        });
+    });
+    document.getElementById('coStatus').textContent='🎨 Block structure revealed. Each colored block is a (user-cluster, item-cluster) pair.';
+}
+
+function showPredictions() {
+    drawBase();
+    const blockAvg=[[4.6,3.2],[4.8,3.5],[3.8,4.3]];
+    users.forEach((u,i)=>{
+        items.forEach((it,j)=>{
+            const uc=userClusters[i], ic=itemClusters[j];
+            const pred=blockAvg[Math.min(uc,2)][Math.min(ic,1)];
+            if(R[i][j]>0){
+                ctx.fillStyle='rgba(79,70,229,0.15)'; ctx.fillRect(padX+j*cellW,padY+i*cellH,cellW-1,cellH-1);
+                ctx.fillStyle='#4f46e5'; ctx.font='bold 13px Inter'; ctx.textAlign='center';
+                ctx.fillText(R[i][j],padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+5);
+            } else {
+                ctx.fillStyle='rgba(16,185,129,0.25)'; ctx.fillRect(padX+j*cellW,padY+i*cellH,cellW-1,cellH-1);
+                // draw a small "PRED" tag at top of cell
+                ctx.fillStyle='rgba(5,150,105,0.6)'; ctx.font='500 8px Inter'; ctx.textAlign='center';
+                ctx.fillText('PRED',padX+j*cellW+cellW/2,padY+i*cellH+10);
+                // draw the predicted value clearly
+                ctx.fillStyle='#047857'; ctx.font='bold 13px Inter'; ctx.textAlign='center';
+                ctx.fillText(pred.toFixed(1)+'★',padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+6);
+            }
+        });
+    });
+    document.getElementById('coStatus').textContent='🔮 Green cells = co-cluster predictions for missing values. Purple = known ratings.';
+}
+
+function resetViz() {
+    drawBase();
+    users.forEach((u,i)=>{ items.forEach((it,j)=>{ if(R[i][j]>0){ctx.fillStyle='rgba(79,70,229,0.15)';ctx.fillRect(padX+j*cellW,padY+i*cellH,cellW-1,cellH-1);ctx.fillStyle='#4f46e5';ctx.font='bold 13px Inter';ctx.textAlign='center';ctx.fillText(R[i][j],padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+5);}else{ctx.fillStyle='#f8fafc';ctx.fillRect(padX+j*cellW,padY+i*cellH,cellW-1,cellH-1);ctx.fillStyle='#e2e8f0';ctx.font='12px Inter';ctx.textAlign='center';ctx.fillText('?',padX+j*cellW+cellW/2,padY+i*cellH+cellH/2+5);}}); });
+    document.getElementById('coStatus').textContent='Click "Show Blocks" to see the co-cluster block structure.';
+}
+
+resetViz();
+</script>
 </body>
 </html>

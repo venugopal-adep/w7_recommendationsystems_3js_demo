@@ -3,502 +3,343 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hybrid Recommendation System - Interactive 3D Demo</title>
+    <title>Hybrid Recommendation Systems — Interactive Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary:#059669; --primary-l:#d1fae5; --primary-d:#047857;
+            --blue:#4f46e5; --blue-l:#ede9fe;
+            --amber:#d97706; --amber-l:#fef3c7;
+            --teal:#0891b2; --teal-l:#cffafe;
+            --rose:#e11d48; --rose-l:#ffe4e6;
+            --violet:#7c3aed; --violet-l:#ede9fe;
+            --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+            --bg:#f8fafc; --card:#ffffff;
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.05);
+            --shadow-lg:0 10px 15px -3px rgba(0,0,0,0.08),0 4px 6px rgba(0,0,0,0.05);
         }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+        .topbar { background:white; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+        .topbar-left { display:flex; align-items:center; gap:12px; }
+        .back-btn { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.85em; font-weight:500; padding:6px 12px; border:1px solid var(--border); border-radius:8px; }
+        .back-btn:hover { background:var(--bg); }
+        .page-title { font-weight:700; font-size:1.05em; }
+        .page-badge { background:var(--primary-l); color:var(--primary-d); font-size:0.75em; font-weight:700; padding:4px 12px; border-radius:50px; text-transform:uppercase; }
+        .hero { background:linear-gradient(135deg,#059669,#0891b2,#4f46e5,#7c3aed); color:white; padding:60px 28px 70px; text-align:center; position:relative; overflow:hidden; }
+        .hero::after { content:''; position:absolute; bottom:-1px; left:0; right:0; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60Z' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat bottom; background-size:cover; height:60px; }
+        .step-num { display:inline-block; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); padding:5px 16px; border-radius:50px; font-size:0.8em; font-weight:700; margin-bottom:16px; }
+        .hero h1 { font-size:clamp(2em,5vw,3.2em); font-weight:900; margin-bottom:12px; }
+        .hero p { font-size:1.15em; opacity:0.9; max-width:580px; margin:0 auto; line-height:1.7; }
+        .main { max-width:1200px; margin:0 auto; padding:48px 24px; }
+        .card { background:var(--card); border-radius:16px; border:1.5px solid var(--border); padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px; }
+        .section-title { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .section-title .icon-box { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4em; flex-shrink:0; }
+        .section-title h2 { font-size:1.5em; font-weight:800; }
+        .section-title p { font-size:0.88em; color:var(--muted); margin-top:2px; }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            overflow: hidden;
-            color: #ffffff;
+        /* approach cards */
+        .approaches-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px; margin-bottom:28px; }
+        .approach-card {
+            background:white; border-radius:14px; border:1.5px solid var(--border);
+            padding:22px; box-shadow:var(--shadow-md); transition:all 0.3s; cursor:pointer;
         }
+        .approach-card:hover, .approach-card.active { transform:translateY(-4px); box-shadow:var(--shadow-lg); border-color:var(--card-accent); }
+        .approach-card.weighted  { --card-accent:#059669; }
+        .approach-card.switching { --card-accent:#4f46e5; }
+        .approach-card.mixed     { --card-accent:#d97706; }
+        .approach-card.cascade   { --card-accent:#0891b2; }
+        .approach-card .atacc { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4em; margin-bottom:12px; background:color-mix(in srgb, var(--card-accent) 15%, transparent); }
+        .approach-card h3 { font-weight:700; font-size:1em; margin-bottom:6px; color:var(--card-accent); }
+        .approach-card p { font-size:0.82em; color:var(--muted); line-height:1.6; }
 
-        .header {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            z-index: 100;
-            text-align: center;
-        }
+        /* interactive demo */
+        .weight-controls { display:flex; flex-direction:column; gap:12px; margin-bottom:20px; }
+        .weight-row { display:flex; align-items:center; gap:12px; }
+        .weight-label { font-size:0.85em; font-weight:600; min-width:160px; display:flex; align-items:center; gap:8px; }
+        .weight-label .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+        input[type=range] { flex:1; accent-color:var(--primary); }
+        .weight-val { font-size:0.82em; font-weight:700; min-width:36px; text-align:right; color:var(--primary); }
 
-        h1 {
-            font-size: 2.2em;
-            font-weight: 700;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 5px;
+        .rec-result {
+            display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-top:16px;
         }
+        .rec-item {
+            background:white; border-radius:12px; border:1.5px solid var(--border);
+            padding:14px; text-align:center; transition:all 0.3s;
+        }
+        .rec-item.top1 { border-color:var(--primary); background:var(--primary-l); }
+        .rec-item .rank { font-size:1.5em; margin-bottom:6px; }
+        .rec-item .name { font-weight:700; font-size:0.85em; margin-bottom:4px; }
+        .rec-item .score { font-size:0.78em; color:var(--muted); }
+        .rec-item .bar-wrap { height:4px; background:#f1f5f9; border-radius:50px; margin-top:8px; overflow:hidden; }
+        .rec-item .bar-fill { height:100%; background:var(--primary); border-radius:50px; }
 
-        .subtitle {
-            font-size: 1.1em;
-            opacity: 0.9;
-            font-weight: 300;
-        }
+        /* netflix / spotify breakdown */
+        .platform-breakdown { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px; }
+        .pb-card { background:white; border-radius:14px; border:1.5px solid var(--border); padding:22px; box-shadow:var(--shadow-md); }
+        .pb-card h3 { font-weight:700; margin-bottom:12px; font-size:1em; }
+        .pb-layer { display:flex; align-items:center; gap:10px; padding:10px; border-radius:8px; margin-bottom:8px; font-size:0.82em; }
+        .pb-layer .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+        .pb-pct { margin-left:auto; font-weight:700; font-size:0.88em; }
 
-        .main-container {
-            display: grid;
-            grid-template-columns: 1fr 420px;
-            height: 100vh;
-            padding-top: 100px;
-        }
+        canvas { display:block; border-radius:10px; border:1px solid var(--border); }
 
-        #canvas-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-        }
-
-        .controls-panel {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(15px);
-            padding: 25px;
-            overflow-y: auto;
-            border-left: 2px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section {
-            margin-bottom: 25px;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section h3 {
-            margin-bottom: 15px;
-            color: #a78bfa;
-            font-size: 1.2em;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 14px 20px;
-            margin: 8px 0;
-            border: none;
-            border-radius: 8px;
-            font-size: 1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-
-        .btn-success:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
-        }
-
-        .btn-warning {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: white;
-        }
-
-        .btn-warning:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white;
-        }
-
-        .btn-danger:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
-        }
-
-        .btn-info {
-            background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
-            color: white;
-        }
-
-        .btn-info:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4);
-        }
-
-        #step-indicator {
-            padding: 15px;
-            background: rgba(167, 139, 250, 0.2);
-            border-left: 4px solid #a78bfa;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            font-size: 0.95em;
-            line-height: 1.5;
-        }
-
-        #result-display {
-            padding: 15px;
-            background: rgba(16, 185, 129, 0.2);
-            border-left: 4px solid #10b981;
-            border-radius: 6px;
-            margin-top: 15px;
-            min-height: 60px;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        #result-display.calculating {
-            background: rgba(245, 158, 11, 0.2);
-            border-left-color: #f59e0b;
-        }
-
-        #result-display.fade-in {
-            animation: fadeIn 0.5s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .info-box {
-            background: rgba(59, 130, 246, 0.2);
-            padding: 15px;
-            border-radius: 8px;
-            margin: 10px 0;
-            border-left: 4px solid #3b82f6;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        .info-box strong {
-            color: #60a5fa;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .advantage-box {
-            background: rgba(16, 185, 129, 0.2);
-            padding: 12px;
-            border-radius: 8px;
-            margin: 8px 0;
-            border-left: 4px solid #10b981;
-            font-size: 0.9em;
-        }
-
-        .advantage-box strong {
-            color: #34d399;
-        }
-
-        .legend {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-            margin-top: 15px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 6px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .formula-overlay {
-            position: absolute;
-            top: 120px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(10px);
-            padding: 15px 30px;
-            border-radius: 12px;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-            z-index: 50;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .formula-overlay.show {
-            opacity: 1;
-        }
-
-        .step-highlight {
-            background: linear-gradient(90deg, rgba(167, 139, 250, 0.3), transparent);
-            border-left: 4px solid #a78bfa;
-            padding-left: 10px;
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% {
-                border-left-color: #a78bfa;
-            }
-            50% {
-                border-left-color: #ec4899;
-            }
-        }
-
-        .stats-panel {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .stat-box {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 1.8em;
-            font-weight: 700;
-            color: #a78bfa;
-            display: block;
-        }
-
-        .stat-label {
-            font-size: 0.85em;
-            opacity: 0.8;
-            margin-top: 4px;
-        }
-
-        .education-section {
-            margin-top: 20px;
-            padding: 15px;
-            background: rgba(139, 92, 246, 0.1);
-            border-radius: 10px;
-            border: 1px solid rgba(139, 92, 246, 0.3);
-        }
-
-        .education-section h4 {
-            color: #a78bfa;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .education-section ul {
-            margin-left: 20px;
-            line-height: 1.8;
-            font-size: 0.9em;
-        }
-
-        .education-section li {
-            margin: 5px 0;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: rgba(167, 139, 250, 0.5);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(167, 139, 250, 0.7);
-        }
+        @media(max-width:600px) { .platform-breakdown { grid-template-columns:1fr; } }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <script>
-        window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']],
-                displayMath: [['$$', '$$'], ['\\[', '\\]']]
-            }
-        };
-    </script>
 </head>
 <body>
-    <div class="header">
-        <h1>🔀 Hybrid Recommendation System</h1>
-        <p class="subtitle">Combining Collaborative Filtering + Content-Based for Better Recommendations</p>
+<nav class="topbar">
+    <div class="topbar-left">
+        <a href="index.html" class="back-btn">← Hub</a>
+        <span class="page-title">Hybrid Recommendation Systems</span>
+    </div>
+    <span class="page-badge">Demo 10 of 10 · Advanced · Capstone</span>
+</nav>
+<div class="hero">
+    <div class="step-num">Demo 10 · Capstone · The Real World</div>
+    <h1>🚀 Hybrid Recommendation Systems</h1>
+    <p>Combine all techniques into one system. This is how Netflix, Amazon, Spotify, and YouTube actually work — no single algorithm, but a carefully tuned ensemble.</p>
+</div>
+<div class="main">
+
+    <!-- CONCEPT -->
+    <div class="card" style="border-left:4px solid var(--primary);">
+        <h3 style="margin-bottom:10px;font-size:1.1em;">💡 Why Hybrid?</h3>
+        <p style="line-height:1.8;font-size:0.95em;">
+            Every individual algorithm has weaknesses. Collaborative filtering suffers from cold-start. Content-based creates filter bubbles. Popularity-based isn't personalized.
+            <strong>Hybrid systems</strong> combine multiple techniques to overcome individual limitations.
+            Netflix won the Netflix Prize with a hybrid of 107 algorithms. Amazon combines collaborative, content, and popularity signals. <em>No production system uses just one approach.</em>
+        </p>
     </div>
 
-    <div class="formula-overlay" id="formula-overlay">
-        <div style="font-size: 1.1em;">
-            \[ \text{Hybrid}_{\text{score}} = \alpha \cdot \text{CF}_{\text{score}} + (1-\alpha) \cdot \text{Content}_{\text{score}} \]
+    <!-- 4 HYBRID APPROACHES -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--primary-l)">🔀</div>
+        <div><h2>4 Ways to Build a Hybrid System</h2><p>Click each to see how it works</p></div>
+    </div>
+    <div class="approaches-grid">
+        <div class="approach-card weighted" onclick="showApproach('weighted', this)">
+            <div class="atacc">⚖️</div>
+            <h3>Weighted Hybrid</h3>
+            <p>Combine scores from multiple algorithms with weights. Simple, effective, and tunable. Most common in practice.</p>
+        </div>
+        <div class="approach-card switching" onclick="showApproach('switching', this)">
+            <div class="atacc">🔀</div>
+            <h3>Switching Hybrid</h3>
+            <p>Use different algorithms for different situations. Content-based for new users; collaborative for returning users.</p>
+        </div>
+        <div class="approach-card mixed" onclick="showApproach('mixed', this)">
+            <div class="atacc">🎲</div>
+            <h3>Mixed Hybrid</h3>
+            <p>Show recommendations from multiple algorithms side-by-side. "Because you watched X" + "Top Picks for You".</p>
+        </div>
+        <div class="approach-card cascade" onclick="showApproach('cascade', this)">
+            <div class="atacc">🎯</div>
+            <h3>Cascade Hybrid</h3>
+            <p>Use a rough filter first (popularity), then re-rank with a precise algorithm (collaborative filtering). Two-stage pipeline.</p>
         </div>
     </div>
+    <div id="approach-explain" style="display:none;padding:20px;background:var(--primary-l);border-radius:14px;border-left:4px solid var(--primary);margin-bottom:28px;font-size:0.9em;line-height:1.7;"></div>
 
-    <div class="main-container">
-        <div id="canvas-container"></div>
+    <!-- INTERACTIVE WEIGHT MIXER -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--amber-l)">🎛️</div>
+        <div><h2>Interactive Weight Mixer</h2><p>Adjust how much each algorithm contributes — see recommendations update live</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:20px;">
+            Drag the sliders to adjust the blend of each algorithm. Watch how the final recommendations change as you emphasize different signals.
+            <strong>Tip:</strong> Try setting collaborative to 0 to simulate a cold-start scenario.
+        </p>
+        <div class="weight-controls" id="weightControls"></div>
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+            <button onclick="computeHybrid()" style="padding:10px 20px;border:none;border-radius:8px;background:var(--primary);color:white;font-weight:600;font-size:0.88em;cursor:pointer;">✨ Compute Recommendations</button>
+            <button onclick="presetNetflix()" style="padding:10px 20px;border:1.5px solid var(--border);border-radius:8px;background:white;font-weight:600;font-size:0.88em;cursor:pointer;">🎬 Netflix Preset</button>
+            <button onclick="presetAmazon()" style="padding:10px 20px;border:1.5px solid var(--border);border-radius:8px;background:white;font-weight:600;font-size:0.88em;cursor:pointer;">🛒 Amazon Preset</button>
+            <button onclick="presetSpotify()" style="padding:10px 20px;border:1.5px solid var(--border);border-radius:8px;background:white;font-weight:600;font-size:0.88em;cursor:pointer;">🎵 Spotify Preset</button>
+        </div>
+        <div class="rec-result" id="recResult"></div>
+        <canvas id="weightCanvas" width="700" height="180" style="margin-top:20px;"></canvas>
+    </div>
 
-        <div class="controls-panel">
-            <div id="step-indicator">
-                🚀 Click "Setup System" to initialize the hybrid recommendation system
+    <!-- REAL PLATFORMS -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--teal-l)">🌍</div>
+        <div><h2>How Real Platforms Combine Algorithms</h2><p>What's actually happening under the hood at Netflix and Spotify</p></div>
+    </div>
+    <div class="platform-breakdown">
+        <div class="pb-card">
+            <h3>🎬 Netflix — Ranked Ensemble</h3>
+            <div class="pb-layer" style="background:#ede9fe;">
+                <div class="dot" style="background:#7c3aed;"></div> Matrix Factorization (SVD)
+                <span class="pb-pct" style="color:#7c3aed;">35%</span>
             </div>
-
-            <div class="control-section">
-                <h3>🎬 System Setup</h3>
-                <button class="btn btn-primary" id="setup-btn">🎲 Setup System</button>
-                <div style="margin-top: 10px; font-size: 0.85em; opacity: 0.8; line-height: 1.4;">
-                    Creates the complete pipeline: Input → CF/Content → Combiner → Hybrid
-                </div>
+            <div class="pb-layer" style="background:#dbeafe;">
+                <div class="dot" style="background:#4f46e5;"></div> Collaborative Filtering (Item-Item)
+                <span class="pb-pct" style="color:#4f46e5;">30%</span>
             </div>
-
-            <div class="control-section">
-                <h3>🔀 Step-by-Step Process</h3>
-                <button class="btn btn-success" id="cf-btn">
-                    <span style="font-size: 1.5em;">①</span> Run Collaborative Filtering
-                </button>
-                <div style="margin: 5px 0 15px 0; font-size: 0.85em; opacity: 0.8; line-height: 1.4;">
-                    Find recommendations based on similar users
-                </div>
-                
-                <button class="btn btn-warning" id="content-btn">
-                    <span style="font-size: 1.5em;">②</span> Run Content-Based
-                </button>
-                <div style="margin: 5px 0 15px 0; font-size: 0.85em; opacity: 0.8; line-height: 1.4;">
-                    Find recommendations based on item features
-                </div>
-                
-                <button class="btn btn-info" id="combine-btn">
-                    <span style="font-size: 1.5em;">③</span> Combine Results
-                </button>
-                <div style="margin: 5px 0 15px 0; font-size: 0.85em; opacity: 0.8; line-height: 1.4;">
-                    Merge using weighted formula (α = 0.6)
-                </div>
-                
-                <button class="btn btn-primary" id="final-btn">
-                    <span style="font-size: 1.5em;">④</span> Show Final Hybrid
-                </button>
-                <div style="margin: 5px 0 0 0; font-size: 0.85em; opacity: 0.8; line-height: 1.4;">
-                    Display unified recommendations
-                </div>
+            <div class="pb-layer" style="background:#cffafe;">
+                <div class="dot" style="background:#0891b2;"></div> Deep Learning / Neural Embedding
+                <span class="pb-pct" style="color:#0891b2;">25%</span>
             </div>
-
-            <div class="control-section">
-                <h3>💡 Demonstration</h3>
-                <button class="btn btn-success" id="complete-btn">⚡ Complete Hybrid Demo</button>
-                <button class="btn btn-danger" id="reset-btn">🔄 Reset</button>
+            <div class="pb-layer" style="background:#fef3c7;">
+                <div class="dot" style="background:#d97706;"></div> Popularity + Recency
+                <span class="pb-pct" style="color:#d97706;">10%</span>
             </div>
-
-            <div class="stats-panel">
-                <div class="stat-box">
-                    <span class="stat-value" id="cf-score">0.0</span>
-                    <span class="stat-label">CF Score</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="content-score">0.0</span>
-                    <span class="stat-label">Content Score</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="hybrid-score">0.0</span>
-                    <span class="stat-label">Hybrid Score</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="recommend-count">0</span>
-                    <span class="stat-label">Recommendations</span>
-                </div>
+        </div>
+        <div class="pb-card">
+            <h3>🎵 Spotify — Discover Weekly Pipeline</h3>
+            <div class="pb-layer" style="background:#d1fae5;">
+                <div class="dot" style="background:#059669;"></div> Collaborative Filtering (User-User)
+                <span class="pb-pct" style="color:#059669;">40%</span>
             </div>
-
-            <div id="result-display"></div>
-
-            <div class="info-box">
-                <strong>🔀 Hybrid Systems:</strong>
-                Combines different recommendation methods (Content-Based + Collaborative Filtering) 
-                to leverage strengths of both approaches and overcome individual limitations.
+            <div class="pb-layer" style="background:#fce7f3;">
+                <div class="dot" style="background:#e11d48;"></div> Audio Content Analysis (NLP/Audio ML)
+                <span class="pb-pct" style="color:#e11d48;">35%</span>
             </div>
-
-            <div class="legend">
-                <div style="font-weight: 600; margin-bottom: 5px; color: #a78bfa;">🎨 Legend:</div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #3b82f6;"></div>
-                    <span>👥 Users</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #10b981;"></div>
-                    <span>🎬 Movies/Items</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #f59e0b;"></div>
-                    <span>🤝 CF Recommendations</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #8b5cf6;"></div>
-                    <span>🎯 Content-Based Recommendations</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ec4899;"></div>
-                    <span>✨ Hybrid (Combined)</span>
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>✅ Why Hybrid is Better:</h4>
-                <div class="advantage-box">
-                    <strong>1. Diversity:</strong> CF prevents recommending only similar items
-                </div>
-                <div class="advantage-box">
-                    <strong>2. Accuracy:</strong> Content features fix false neighbor problems
-                </div>
-                <div class="advantage-box">
-                    <strong>3. Personalization:</strong> Combines user behavior + item features
-                </div>
-                <div class="advantage-box">
-                    <strong>4. Performance:</strong> Optimized for speed and quality
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>🔀 How It Works:</h4>
-                <ul>
-                    <li><strong>Parallel Processing:</strong> CF and Content run simultaneously</li>
-                    <li><strong>Weighted Combination:</strong> α controls the balance (default: 60% CF, 40% Content)</li>
-                    <li><strong>Score Fusion:</strong> Hybrid = 0.6 × CF + 0.4 × Content</li>
-                    <li><strong>Best of Both:</strong> Leverages strengths, minimizes weaknesses</li>
-                </ul>
+            <div class="pb-layer" style="background:#ede9fe;">
+                <div class="dot" style="background:#7c3aed;"></div> Cultural + Editorial Context
+                <span class="pb-pct" style="color:#7c3aed;">25%</span>
             </div>
         </div>
     </div>
 
-    <script src="hybrid_recommendation_demo.js"></script>
+    <!-- SYSTEM ARCHITECTURE -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--violet-l)">🏗️</div>
+        <div><h2>Production Architecture</h2><p>How a production hybrid system is actually structured</p></div>
+    </div>
+    <div class="card">
+        <canvas id="archCanvas" width="750" height="300"></canvas>
+    </div>
+
+    <!-- CONGRATULATIONS -->
+    <div class="card" style="background:linear-gradient(135deg,#059669,#0891b2,#4f46e5);color:white;border:none;text-align:center;padding:40px;">
+        <div style="font-size:3em;margin-bottom:12px;">🎓</div>
+        <h3 style="font-size:1.6em;margin-bottom:12px;">You've Completed All 10 Demos!</h3>
+        <p style="opacity:0.9;max-width:500px;margin:0 auto 20px;line-height:1.7;">You now understand every major recommendation system technique — from popularity-based to hybrid deep learning ensembles. You have the foundation to build production-ready recommendation systems.</p>
+        <a href="index.html" style="display:inline-block;background:white;color:#047857;padding:12px 28px;border-radius:12px;font-weight:700;text-decoration:none;font-size:0.95em;">← Back to Learning Hub</a>
+    </div>
+</div>
+
+<script>
+const approachText = {
+    weighted: { title:'⚖️ Weighted Hybrid', text:'Compute a score from each algorithm independently, then combine with weights: Final = w₁×CF_score + w₂×CB_score + w₃×Popularity_score. The weights are tuned on held-out validation data. Pros: simple, interpretable, easy to debug. Netflix uses this as their primary combination strategy.' },
+    switching: { title:'🔀 Switching Hybrid', text:'Choose which algorithm to use based on context. If a user has < 10 ratings → use content-based (new user). If a user has > 50 ratings → use collaborative filtering (data-rich). If it\'s trending content → blend in popularity signal. Pros: uses the best tool for each situation. Cons: need to define switching rules carefully.' },
+    mixed: { title:'🎲 Mixed Hybrid', text:'Show recommendations from multiple algorithms in different UI regions. Amazon uses this: "Customers also bought" (item-item CF), "Recommended for you" (matrix factorization), "Best sellers in category" (popularity). Each algorithm contributes a separate row in the UI.' },
+    cascade: { title:'🎯 Cascade / Two-Stage Pipeline', text:'Stage 1: Candidate Generation — use a fast, rough algorithm (popularity or nearest neighbor lookup) to retrieve ~1000 candidates from millions of items. Stage 2: Ranking — use a powerful, slow algorithm (neural network, matrix factorization) to re-rank the 1000 candidates. Google YouTube, TikTok, and Netflix all use this two-stage approach.' },
+};
+
+function showApproach(type, btn) {
+    document.querySelectorAll('.approach-card').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const ex=document.getElementById('approach-explain');
+    ex.innerHTML=`<strong>${approachText[type].title}</strong><br>${approachText[type].text}`;
+    ex.style.display='block';
+}
+
+// Weight mixer
+const algos = [
+    { name:'Collaborative Filtering', color:'#7c3aed', weight:0.35, scores:[4.8,4.2,3.9,4.5,3.6,4.1] },
+    { name:'Content-Based',           color:'#0891b2', weight:0.25, scores:[4.5,4.6,4.0,3.8,4.2,3.9] },
+    { name:'Matrix Factorization',    color:'#059669', weight:0.25, scores:[4.7,4.0,4.1,4.6,3.5,4.4] },
+    { name:'Popularity',              color:'#d97706', weight:0.15, scores:[4.2,4.1,4.8,4.0,4.6,4.3] },
+];
+const items = ['🎬 Avengers','🧠 Inception','📊 Breaking Bad','🌌 Interstellar','😂 The Office','🎵 Friends'];
+
+const wCtrl = document.getElementById('weightControls');
+algos.forEach((a,i)=>{
+    wCtrl.innerHTML+=`
+    <div class="weight-row">
+        <span class="weight-label"><span class="dot" style="background:${a.color};"></span>${a.name}</span>
+        <input type="range" min="0" max="1" step="0.05" value="${a.weight}" id="w${i}" oninput="updateWeight(${i},this.value)">
+        <span class="weight-val" id="wv${i}">${Math.round(a.weight*100)}%</span>
+    </div>`;
+});
+
+function updateWeight(i,v){algos[i].weight=+v;document.getElementById('wv'+i).textContent=Math.round(v*100)+'%';}
+
+function computeHybrid() {
+    const total=algos.reduce((s,a)=>s+a.weight,0)||1;
+    const finalScores=items.map((_,j)=>({name:items[j],score:algos.reduce((s,a)=>s+(a.weight/total)*a.scores[j],0)})).sort((a,b)=>b.score-a.score);
+    const res=document.getElementById('recResult');
+    res.innerHTML=finalScores.map((it,i)=>`
+    <div class="rec-item${i===0?' top1':''}">
+        <div class="rank">${['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'][i]}</div>
+        <div class="name">${it.name}</div>
+        <div class="score">Score: ${it.score.toFixed(2)} / 5</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${(it.score/5*100).toFixed(0)}%;background:${i===0?'var(--primary)':'#94a3b8'};"></div></div>
+    </div>`).join('');
+    drawWeightChart();
+}
+
+function setWeights(ws) {
+    algos.forEach((a,i)=>{a.weight=ws[i];document.getElementById('w'+i).value=ws[i];document.getElementById('wv'+i).textContent=Math.round(ws[i]*100)+'%';});
+    computeHybrid();
+}
+function presetNetflix(){setWeights([0.35,0.0,0.35,0.1]);}
+function presetAmazon(){setWeights([0.4,0.3,0.2,0.1]);}
+function presetSpotify(){setWeights([0.4,0.35,0.15,0.1]);}
+
+const wCv=document.getElementById('weightCanvas'); const wCtx=wCv.getContext('2d');
+function drawWeightChart(){
+    const total=algos.reduce((s,a)=>s+a.weight,0)||1;
+    wCtx.clearRect(0,0,wCv.width,wCv.height);
+    wCtx.fillStyle='#f8fafc'; wCtx.fillRect(0,0,wCv.width,wCv.height);
+    const barH=30, padL=170, padR=20, padT=15;
+    algos.forEach((a,i)=>{
+        const y=padT+i*(barH+12);
+        const pct=a.weight/total;
+        // bg
+        wCtx.fillStyle='#f1f5f9'; wCtx.beginPath(); wCtx.roundRect(padL,y,wCv.width-padL-padR,barH,4); wCtx.fill();
+        // fill
+        const fw=(wCv.width-padL-padR)*pct;
+        if(fw>0){wCtx.fillStyle=a.color;wCtx.beginPath();wCtx.roundRect(padL,y,fw,barH,4);wCtx.fill();}
+        // label
+        wCtx.fillStyle='#1e293b'; wCtx.font='600 12px Inter'; wCtx.textAlign='right';
+        wCtx.fillText(a.name, padL-8, y+barH/2+4);
+        // pct
+        wCtx.fillStyle='white'; wCtx.font='bold 12px Inter'; wCtx.textAlign='left';
+        if(fw>40)wCtx.fillText(Math.round(pct*100)+'%', padL+fw-42, y+barH/2+4);
+    });
+}
+drawWeightChart();
+computeHybrid();
+
+// Architecture diagram
+const aCv=document.getElementById('archCanvas'); const aCtx=aCv.getContext('2d');
+function drawArch(){
+    aCtx.clearRect(0,0,aCv.width,aCv.height); aCtx.fillStyle='#f8fafc'; aCtx.fillRect(0,0,aCv.width,aCv.height);
+    const boxes=[
+        {x:20,y:110,w:120,h:80,color:'#7c3aed',label:'Collab.\nFiltering',emoji:'👥'},
+        {x:20,y:210,w:120,h:80,color:'#0891b2',label:'Content\nBased',emoji:'📝'},
+        {x:20,y:10,w:120,h:80,color:'#d97706',label:'Popularity\n+ Trends',emoji:'📊'},
+        {x:250,y:110,w:140,h:80,color:'#059669',label:'Candidate\nGeneration',emoji:'🔍'},
+        {x:430,y:110,w:140,h:80,color:'#4f46e5',label:'Re-ranking\n& Filtering',emoji:'⚡'},
+        {x:610,y:110,w:120,h:80,color:'#e11d48',label:'Final\nResults',emoji:'✨'},
+    ];
+    const arrows=[[0,3],[1,3],[2,3],[3,4],[4,5]];
+    boxes.forEach(b=>{
+        aCtx.fillStyle=b.color+'20'; aCtx.beginPath(); aCtx.roundRect(b.x,b.y,b.w,b.h,8); aCtx.fill();
+        aCtx.strokeStyle=b.color; aCtx.lineWidth=1.5; aCtx.beginPath(); aCtx.roundRect(b.x,b.y,b.w,b.h,8); aCtx.stroke();
+        aCtx.font='18px serif'; aCtx.textAlign='center'; aCtx.fillStyle=b.color; aCtx.fillText(b.emoji,b.x+b.w/2,b.y+26);
+        aCtx.font='bold 11px Inter'; aCtx.fillStyle='#1e293b'; aCtx.textAlign='center';
+        b.label.split('\n').forEach((l,li)=>aCtx.fillText(l,b.x+b.w/2,b.y+46+li*16));
+    });
+    arrows.forEach(([from,to])=>{
+        const a=boxes[from], b=boxes[to];
+        const x1=a.x+a.w, y1=a.y+a.h/2, x2=b.x, y2=b.y+b.h/2;
+        aCtx.strokeStyle='#94a3b8'; aCtx.lineWidth=1.5;
+        aCtx.beginPath(); aCtx.moveTo(x1,y1); aCtx.lineTo(x2,y2); aCtx.stroke();
+        aCtx.fillStyle='#94a3b8'; aCtx.beginPath();
+        aCtx.moveTo(x2,y2); aCtx.lineTo(x2-8,y2-4); aCtx.lineTo(x2-8,y2+4); aCtx.closePath(); aCtx.fill();
+    });
+    aCtx.fillStyle='#94a3b8'; aCtx.font='10px Inter'; aCtx.textAlign='center';
+    aCtx.fillText('Stage 1: Candidate Generation (~1000 items from millions)',360,220);
+    aCtx.fillText('Stage 2: Precise Re-ranking',500,220);
+}
+drawArch();
+</script>
 </body>
 </html>

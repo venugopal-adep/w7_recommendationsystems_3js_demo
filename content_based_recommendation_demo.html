@@ -3,480 +3,339 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Content-Based Recommendation System - Interactive 3D Demo</title>
+    <title>Content-Based Recommendations — Interactive Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary:#0891b2; --primary-l:#cffafe; --primary-d:#0e7490;
+            --violet:#7c3aed; --violet-l:#ede9fe;
+            --amber:#d97706; --amber-l:#fef3c7;
+            --green:#059669; --green-l:#d1fae5;
+            --rose:#e11d48; --rose-l:#ffe4e6;
+            --text:#1e293b; --muted:#64748b; --border:#e2e8f0;
+            --bg:#f8fafc; --card:#ffffff;
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,0.08),0 2px 4px rgba(0,0,0,0.05);
         }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+        .topbar { background:white; border-bottom:1px solid var(--border); padding:14px 28px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+        .topbar-left { display:flex; align-items:center; gap:12px; }
+        .back-btn { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-size:0.85em; font-weight:500; padding:6px 12px; border:1px solid var(--border); border-radius:8px; }
+        .back-btn:hover { background:var(--bg); }
+        .page-title { font-weight:700; font-size:1.05em; }
+        .page-badge { background:var(--primary-l); color:var(--primary-d); font-size:0.75em; font-weight:700; padding:4px 12px; border-radius:50px; text-transform:uppercase; }
+        .hero { background:linear-gradient(135deg,#0891b2,#7c3aed); color:white; padding:60px 28px 70px; text-align:center; position:relative; overflow:hidden; }
+        .hero::after { content:''; position:absolute; bottom:-1px; left:0; right:0; background:url("data:image/svg+xml,%3Csvg viewBox='0 0 1440 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60Z' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat bottom; background-size:cover; height:60px; }
+        .step-num { display:inline-block; background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.3); padding:5px 16px; border-radius:50px; font-size:0.8em; font-weight:700; margin-bottom:16px; }
+        .hero h1 { font-size:clamp(2em,5vw,3.2em); font-weight:900; margin-bottom:12px; }
+        .hero p { font-size:1.15em; opacity:0.9; max-width:580px; margin:0 auto; line-height:1.7; }
+        .main { max-width:1200px; margin:0 auto; padding:48px 24px; }
+        .card { background:var(--card); border-radius:16px; border:1.5px solid var(--border); padding:28px; box-shadow:var(--shadow-md); margin-bottom:28px; }
+        .section-title { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
+        .section-title .icon-box { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4em; flex-shrink:0; }
+        .section-title h2 { font-size:1.5em; font-weight:800; }
+        .section-title p { font-size:0.88em; color:var(--muted); margin-top:2px; }
+        .btn { padding:10px 22px; border-radius:10px; border:none; cursor:pointer; font-size:0.88em; font-weight:600; transition:all 0.2s; }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-primary:hover { filter:brightness(1.1); }
+        .btn-outline { background:white; border:1.5px solid var(--border); color:var(--text); }
+        .btn-outline:hover { border-color:var(--primary); background:var(--primary-l); color:var(--primary-d); }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            overflow: hidden;
-            color: #ffffff;
+        /* movie grid */
+        .movies-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; margin-bottom:20px; }
+        .movie-card {
+            background:white; border-radius:12px; border:1.5px solid var(--border);
+            padding:16px; cursor:pointer; transition:all 0.2s; position:relative;
         }
+        .movie-card:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,0.08); }
+        .movie-card.liked { border-color:var(--green); background:var(--green-l); }
+        .movie-card.recommended { border-color:var(--primary); background:var(--primary-l); border-width:2px; }
+        .movie-card .emoji { font-size:2em; margin-bottom:8px; }
+        .movie-card h4 { font-weight:700; font-size:0.88em; margin-bottom:6px; }
+        .movie-card .genres { display:flex; flex-wrap:wrap; gap:4px; }
+        .genre-tag { font-size:0.68em; font-weight:700; padding:2px 8px; border-radius:50px; background:var(--bg); border:1px solid var(--border); color:var(--muted); }
+        .movie-card .sim-score { position:absolute; top:10px; right:10px; background:var(--primary); color:white; font-size:0.7em; font-weight:700; padding:2px 8px; border-radius:50px; display:none; }
+        .movie-card.recommended .sim-score { display:block; }
+        .liked-badge { position:absolute; top:10px; right:10px; font-size:1em; display:none; }
+        .movie-card.liked .liked-badge { display:block; }
 
-        .header {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 20px;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            z-index: 100;
-            text-align: center;
-        }
+        /* feature vectors */
+        .feature-table { width:100%; border-collapse:collapse; font-size:0.85em; }
+        .feature-table th, .feature-table td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+        .feature-table th { background:#f8fafc; font-weight:700; font-size:0.78em; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+        .feature-table tr:hover td { background:#f8fafc; }
+        .feat-bar-wrap { display:flex; align-items:center; gap:8px; }
+        .feat-bar-bg { flex:1; height:8px; background:#f1f5f9; border-radius:50px; overflow:hidden; }
+        .feat-bar-fill { height:100%; border-radius:50px; }
 
-        h1 {
-            font-size: 2.2em;
-            font-weight: 700;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-            margin-bottom: 5px;
-        }
+        /* profile builder */
+        .profile-section { background:var(--primary-l); border-radius:12px; padding:20px; border-left:4px solid var(--primary); margin-bottom:20px; }
+        .profile-section h4 { font-weight:700; color:var(--primary-d); margin-bottom:12px; }
+        .profile-bars { display:flex; flex-direction:column; gap:8px; }
+        .profile-bar-row { display:flex; align-items:center; gap:10px; }
+        .profile-bar-label { font-size:0.82em; font-weight:600; min-width:80px; }
+        .profile-bar-bg { flex:1; height:12px; background:rgba(255,255,255,0.6); border-radius:50px; overflow:hidden; }
+        .profile-bar-fill { height:100%; border-radius:50px; background:var(--primary); transition:width 0.5s; }
+        .profile-bar-val { font-size:0.78em; font-weight:700; color:var(--primary-d); min-width:32px; }
 
-        .subtitle {
-            font-size: 1.1em;
-            opacity: 0.9;
-            font-weight: 300;
-        }
-
-        .main-container {
-            display: grid;
-            grid-template-columns: 1fr 420px;
-            height: 100vh;
-            padding-top: 100px;
-        }
-
-        #canvas-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-        }
-
-        .controls-panel {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(15px);
-            padding: 25px;
-            overflow-y: auto;
-            border-left: 2px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section {
-            margin-bottom: 25px;
-            padding: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .control-section h3 {
-            margin-bottom: 15px;
-            color: #a78bfa;
-            font-size: 1.2em;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 14px 20px;
-            margin: 8px 0;
-            border: none;
-            border-radius: 8px;
-            font-size: 1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-
-        .btn-success:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
-        }
-
-        .btn-warning {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: white;
-        }
-
-        .btn-warning:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white;
-        }
-
-        .btn-danger:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
-        }
-
-        .btn-info {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: white;
-        }
-
-        .btn-info:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
-        }
-
-        #step-indicator {
-            padding: 15px;
-            background: rgba(167, 139, 250, 0.2);
-            border-left: 4px solid #a78bfa;
-            border-radius: 6px;
-            margin-bottom: 15px;
-            font-size: 0.95em;
-            line-height: 1.5;
-        }
-
-        #result-display {
-            padding: 15px;
-            background: rgba(16, 185, 129, 0.2);
-            border-left: 4px solid #10b981;
-            border-radius: 6px;
-            margin-top: 15px;
-            min-height: 60px;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        #result-display.calculating {
-            background: rgba(245, 158, 11, 0.2);
-            border-left-color: #f59e0b;
-        }
-
-        #result-display.fade-in {
-            animation: fadeIn 0.5s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(-10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .info-box {
-            background: rgba(59, 130, 246, 0.2);
-            padding: 15px;
-            border-radius: 8px;
-            margin: 10px 0;
-            border-left: 4px solid #3b82f6;
-            font-size: 0.9em;
-            line-height: 1.6;
-        }
-
-        .info-box strong {
-            color: #60a5fa;
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .advantage-box {
-            background: rgba(16, 185, 129, 0.2);
-            padding: 12px;
-            border-radius: 8px;
-            margin: 8px 0;
-            border-left: 4px solid #10b981;
-            font-size: 0.9em;
-        }
-
-        .advantage-box strong {
-            color: #34d399;
-        }
-
-        .challenge-box {
-            background: rgba(239, 68, 68, 0.2);
-            padding: 12px;
-            border-radius: 8px;
-            margin: 8px 0;
-            border-left: 4px solid #ef4444;
-            font-size: 0.9em;
-        }
-
-        .challenge-box strong {
-            color: #f87171;
-        }
-
-        .legend {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 8px;
-            margin-top: 15px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 6px;
-        }
-
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 4px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .formula-overlay {
-            position: absolute;
-            top: 120px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(10px);
-            padding: 15px 30px;
-            border-radius: 12px;
-            border: 2px solid rgba(167, 139, 250, 0.5);
-            z-index: 50;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-        }
-
-        .stats-panel {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .stat-box {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 1.8em;
-            font-weight: 700;
-            color: #a78bfa;
-            display: block;
-        }
-
-        .stat-label {
-            font-size: 0.85em;
-            opacity: 0.8;
-            margin-top: 4px;
-        }
-
-        .education-section {
-            margin-top: 20px;
-            padding: 15px;
-            background: rgba(139, 92, 246, 0.1);
-            border-radius: 10px;
-            border: 1px solid rgba(139, 92, 246, 0.3);
-        }
-
-        .education-section h4 {
-            color: #a78bfa;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .education-section ul {
-            margin-left: 20px;
-            line-height: 1.8;
-            font-size: 0.9em;
-        }
-
-        .education-section li {
-            margin: 5px 0;
-        }
-
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: rgba(167, 139, 250, 0.5);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(167, 139, 250, 0.7);
-        }
+        canvas { display:block; border-radius:10px; border:1px solid var(--border); }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    <script>
-        window.MathJax = {
-            tex: {
-                inlineMath: [['$', '$'], ['\\(', '\\)']],
-                displayMath: [['$$', '$$'], ['\\[', '\\]']]
-            }
-        };
-    </script>
 </head>
 <body>
-    <div class="header">
-        <h1>🎬 Content-Based Recommendation System</h1>
-        <p class="subtitle">If a user likes an item, recommend similar items based on features</p>
+<nav class="topbar">
+    <div class="topbar-left">
+        <a href="index.html" class="back-btn">← Hub</a>
+        <span class="page-title">Content-Based Recommendations</span>
+    </div>
+    <span class="page-badge">Demo 6 of 10 · Intermediate</span>
+</nav>
+<div class="hero">
+    <div class="step-num">Demo 6 · Content Analysis</div>
+    <h1>📝 Content-Based Systems</h1>
+    <p>Recommend items based on their features — not what other users liked, but what YOU have liked before. No cold-start problem for items!</p>
+</div>
+<div class="main">
+    <div class="card" style="border-left:4px solid var(--primary);">
+        <h3 style="margin-bottom:10px;font-size:1.1em;">💡 The Core Idea</h3>
+        <p style="line-height:1.8;font-size:0.95em;">
+            Content-based filtering builds a <strong>user preference profile</strong> from the features of items they've liked, then finds items with the most similar features.
+            If you liked <em>Interstellar</em> (Sci-Fi, Cerebral, Space) and <em>Inception</em> (Sci-Fi, Mind-Bending) — the system recommends other Sci-Fi/cerebral films.
+            It completely ignores other users. Great for: unique tastes, privacy, new users who can state preferences.
+        </p>
     </div>
 
-    <div class="formula-overlay">
-        <div style="font-size: 1.1em;">
-            \[ \text{similarity}(i, j) = \frac{\mathbf{f_i} \cdot \mathbf{f_j}}{||\mathbf{f_i}|| \cdot ||\mathbf{f_j}||} \]
+    <!-- ITEM FEATURES -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--amber-l)">🎬</div>
+        <div><h2>Step 1: Feature Extraction</h2><p>Each item is represented as a vector of genre/attribute scores</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;">Each movie's features are encoded as a numerical vector. The system uses these vectors — not titles or descriptions — to measure similarity.</p>
+        <div style="overflow-x:auto;">
+            <table class="feature-table" id="featureTable"></table>
         </div>
     </div>
 
-    <div class="main-container">
-        <div id="canvas-container"></div>
-
-        <div class="controls-panel">
-            <div id="step-indicator">
-                🚀 Click "Generate Movies" to create a movie catalog with features
+    <!-- LIKE MOVIES -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--green-l)">❤️</div>
+        <div><h2>Step 2: Build Your Profile</h2><p>Click movies you like — the system builds your taste profile from their features</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;"><strong>Click movies to mark as liked.</strong> Your user profile (weighted average of liked movie features) updates in real-time below.</p>
+        <div class="movies-grid" id="moviesGrid"></div>
+        <div class="profile-section" id="profileSection">
+            <h4>📊 Your Taste Profile (Average of liked movie features)</h4>
+            <div class="profile-bars" id="profileBars">
+                <p style="font-size:0.85em;color:rgba(14,116,144,0.7);">Like some movies above to build your profile...</p>
             </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="getContentRecs()">✨ Get Recommendations</button>
+            <button class="btn btn-outline" onclick="resetLikes()">↺ Reset</button>
+        </div>
+        <div id="rec-explain" style="display:none;margin-top:16px;padding:16px;background:var(--primary-l);border-radius:10px;border-left:4px solid var(--primary);font-size:0.88em;line-height:1.7;"></div>
+    </div>
 
-            <div class="control-section">
-                <h3>🎬 Movie Catalog</h3>
-                <button class="btn btn-primary" id="generate-btn">🎲 Generate Movies</button>
-                <button class="btn btn-info" id="show-features-btn">🏷️ Show Movie Features</button>
+    <!-- 2D SIMILARITY VIZ -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--violet-l)">📐</div>
+        <div><h2>Step 3: Similarity in 2D Feature Space</h2><p>Your profile vs all items — cosine similarity visualization</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;">Each dot is a movie projected onto a 2D space (Action vs. Sci-Fi features). Your profile is the purple star ★. The closer a movie is to your profile, the higher the recommendation score.</p>
+        <canvas id="featureCanvas" width="700" height="380"></canvas>
+    </div>
+
+    <!-- TFIDF -->
+    <div class="section-title">
+        <div class="icon-box" style="background:var(--amber-l)">📖</div>
+        <div><h2>TF-IDF for Text-Based Content</h2><p>How content-based filtering works for books, articles, and product descriptions</p></div>
+    </div>
+    <div class="card">
+        <p style="font-size:0.85em;color:var(--muted);margin-bottom:16px;">TF-IDF converts text into feature vectors. Words that are common everywhere get low weight; words that are distinctive to an item get high weight. The cosine similarity of two TF-IDF vectors measures how similar two items are.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div style="padding:16px;background:#f8fafc;border-radius:10px;">
+                <h4 style="margin-bottom:10px;font-size:0.9em;">Movie A: "Interstellar"</h4>
+                <p style="font-size:0.82em;color:var(--muted);margin-bottom:10px;line-height:1.6;">Tags: space, astronaut, time-dilation, quantum, love, survival, science, dimension</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;" id="tagA"></div>
             </div>
-
-            <div class="control-section">
-                <h3>👤 User Interaction</h3>
-                <button class="btn btn-success" id="user-likes-btn">❤️ User Likes Movie</button>
-                <button class="btn btn-warning" id="build-profile-btn">📊 Build User Profile</button>
+            <div style="padding:16px;background:#f8fafc;border-radius:10px;">
+                <h4 style="margin-bottom:10px;font-size:0.9em;">Movie B: "The Martian"</h4>
+                <p style="font-size:0.82em;color:var(--muted);margin-bottom:10px;line-height:1.6;">Tags: space, mars, astronaut, survival, science, botany, humor, rescue</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;" id="tagB"></div>
             </div>
-
-            <div class="control-section">
-                <h3>💡 Recommendations</h3>
-                <button class="btn btn-primary" id="find-similar-btn">🔍 Find Similar Movies</button>
-                <button class="btn btn-success" id="recommend-btn">🎁 Generate Recommendations</button>
-                <button class="btn btn-warning" id="show-all-btn">⚡ Complete Demo</button>
-                <button class="btn btn-danger" id="reset-btn">🔄 Reset</button>
-            </div>
-
-            <div class="stats-panel">
-                <div class="stat-box">
-                    <span class="stat-value" id="movie-count">0</span>
-                    <span class="stat-label">Movies</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="liked-count">0</span>
-                    <span class="stat-label">Liked by User</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="similar-count">0</span>
-                    <span class="stat-label">Similar Movies</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-value" id="recommend-count">0</span>
-                    <span class="stat-label">Recommended</span>
-                </div>
-            </div>
-
-            <div id="result-display"></div>
-
-            <div class="info-box">
-                <strong>🎯 Content-Based Filtering:</strong>
-                Works solely with past interactions of a single user. 
-                Recommends items similar to those the user has liked before, 
-                without considering other users' preferences.
-            </div>
-
-            <div class="legend">
-                <div style="font-weight: 600; margin-bottom: 5px; color: #a78bfa;">🎨 Legend:</div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #3b82f6;"></div>
-                    <span>🎬 Available Movies</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ef4444;"></div>
-                    <span>❤️ Liked by User</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #10b981;"></div>
-                    <span>✨ Similar Movies</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #ffd700;"></div>
-                    <span>🎁 Recommended</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #a78bfa;"></div>
-                    <span>👤 User Profile</span>
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>✅ Advantages:</h4>
-                <div class="advantage-box">
-                    <strong>No User Data Required:</strong> Works with single user
-                </div>
-                <div class="advantage-box">
-                    <strong>No Cold Start:</strong> Can recommend new items immediately
-                </div>
-                <div class="advantage-box">
-                    <strong>Cost Effective:</strong> Less expensive to build and maintain
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>⚠️ Challenges:</h4>
-                <div class="challenge-box">
-                    <strong>Feature Availability:</strong> Need item features/metadata
-                </div>
-                <div class="challenge-box">
-                    <strong>Limited Diversity:</strong> Recommends similar items only
-                </div>
-                <div class="challenge-box">
-                    <strong>Substitutes not Complements:</strong> Similar items, not diverse
-                </div>
-            </div>
-
-            <div class="education-section">
-                <h4>🎬 Movie Features:</h4>
-                <ul>
-                    <li><strong>Genre:</strong> Action, Drama, Comedy, Sci-Fi, Romance</li>
-                    <li><strong>Director:</strong> Different directors</li>
-                    <li><strong>Cast:</strong> Lead actors</li>
-                    <li><strong>Year:</strong> Release year</li>
-                    <li><strong>Rating:</strong> Age rating</li>
-                </ul>
-            </div>
+        </div>
+        <div style="margin-top:16px;padding:16px;background:var(--primary-l);border-radius:10px;border-left:4px solid var(--primary);">
+            <strong style="color:var(--primary-d);">Jaccard Similarity (shared tags / all tags) = 4/12 = 0.33</strong><br>
+            <span style="font-size:0.85em;color:var(--muted);">Shared: space, astronaut, survival, science → these movies would be recommended together.</span>
         </div>
     </div>
 
-    <script src="content_based_recommendation_demo.js"></script>
+    <div class="card" style="background:linear-gradient(135deg,#0891b2,#7c3aed);color:white;border:none;">
+        <h3 style="margin-bottom:12px;">🚀 What's next?</h3>
+        <p style="opacity:0.9;font-size:0.9em;margin-bottom:16px;">Content-based is great for known preferences but creates filter bubbles. Clustering groups users by behavior — enabling scalable recommendations for millions.</p>
+        <a href="clustering_recommendation_demo.html" style="display:inline-block;background:white;color:#0e7490;padding:10px 24px;border-radius:10px;font-weight:700;text-decoration:none;font-size:0.9em;">Next: Clustering Systems →</a>
+    </div>
+</div>
+
+<script>
+const features = ['Action','Sci-Fi','Drama','Comedy','Horror'];
+const featureColors = ['#f59e0b','#0891b2','#7c3aed','#10b981','#e11d48'];
+
+const movies = [
+    { emoji:'💥', name:'Avengers',    f:[0.9,0.5,0.2,0.3,0.1] },
+    { emoji:'🧠', name:'Inception',   f:[0.5,0.8,0.6,0.1,0.3] },
+    { emoji:'🌌', name:'Interstellar',f:[0.3,0.9,0.7,0.0,0.1] },
+    { emoji:'😂', name:'The Office',  f:[0.0,0.0,0.3,1.0,0.0] },
+    { emoji:'😱', name:'Get Out',     f:[0.4,0.2,0.8,0.1,0.9] },
+    { emoji:'🕵️', name:'Bk.Bad',      f:[0.5,0.1,1.0,0.1,0.3] },
+    { emoji:'🚀', name:'The Martian', f:[0.3,0.8,0.5,0.3,0.1] },
+    { emoji:'😄', name:'Friends',     f:[0.0,0.0,0.4,0.9,0.0] },
+    { emoji:'🤖', name:'Ex Machina',  f:[0.2,0.9,0.6,0.0,0.3] },
+    { emoji:'🦸', name:'Black Panther',f:[0.8,0.6,0.4,0.2,0.0] },
+];
+
+let likedMovies = [];
+
+// Feature table
+const ftable = document.getElementById('featureTable');
+ftable.innerHTML = `<thead><tr><th>Movie</th>${features.map((f,i)=>`<th style="color:${featureColors[i]};">${f}</th>`).join('')}</tr></thead><tbody>${
+    movies.map(m=>`<tr><td><strong>${m.emoji} ${m.name}</strong></td>${
+        m.f.map((v,i)=>`<td><div class="feat-bar-wrap"><div class="feat-bar-bg"><div class="feat-bar-fill" style="width:${v*100}%;background:${featureColors[i]};"></div></div><span style="font-size:0.8em;font-weight:600;min-width:30px;text-align:right;">${(v*5).toFixed(1)}★</span></div></td>`).join('')
+    }</tr>`).join('')
+}</tbody>`;
+
+// Movies grid
+const grid = document.getElementById('moviesGrid');
+movies.forEach((m,i)=>{
+    grid.innerHTML += `
+    <div class="movie-card" id="mc${i}" onclick="toggleLike(${i})">
+        <span class="liked-badge">❤️</span>
+        <div class="emoji">${m.emoji}</div>
+        <h4>${m.name}</h4>
+        <div class="genres">${features.filter((_,fi)=>m.f[fi]>0.5).map(f=>`<span class="genre-tag">${f}</span>`).join('')}</div>
+    </div>`;
+});
+
+function toggleLike(i) {
+    const idx = likedMovies.indexOf(i);
+    if(idx>=0) likedMovies.splice(idx,1); else likedMovies.push(i);
+    document.getElementById('mc'+i).classList.toggle('liked', likedMovies.includes(i));
+    updateProfile();
+    drawFeatureCanvas();
+}
+
+function updateProfile() {
+    const bars = document.getElementById('profileBars');
+    if(!likedMovies.length) { bars.innerHTML='<p style="font-size:0.85em;color:rgba(14,116,144,0.7);">Like some movies above to build your profile...</p>'; return; }
+    const profile = features.map((_,fi)=>likedMovies.reduce((s,mi)=>s+movies[mi].f[fi],0)/likedMovies.length);
+    bars.innerHTML = features.map((f,i)=>`
+    <div class="profile-bar-row">
+        <span class="profile-bar-label" style="color:${featureColors[i]};">${f}</span>
+        <div class="profile-bar-bg"><div class="profile-bar-fill" style="width:${profile[i]*100}%;background:${featureColors[i]};"></div></div>
+        <span class="profile-bar-val">${(profile[i]*5).toFixed(1)}★</span>
+    </div>`).join('');
+}
+
+function getProfile() {
+    if(!likedMovies.length) return features.map(()=>0);
+    return features.map((_,fi)=>likedMovies.reduce((s,mi)=>s+movies[mi].f[fi],0)/likedMovies.length);
+}
+
+function cosineSim(a,b) {
+    const dot=a.reduce((s,v,i)=>s+v*b[i],0);
+    const mA=Math.sqrt(a.reduce((s,v)=>s+v*v,0)), mB=Math.sqrt(b.reduce((s,v)=>s+v*v,0));
+    return (mA<0.001||mB<0.001)?0:dot/(mA*mB);
+}
+
+function getContentRecs() {
+    if(!likedMovies.length){alert('Please like some movies first!');return;}
+    const profile = getProfile();
+    const scores = movies.map((m,i)=>({...m,i,sim:likedMovies.includes(i)?-1:cosineSim(profile,m.f)})).sort((a,b)=>b.sim-a.sim);
+    const topRecs = scores.filter(s=>s.sim>0).slice(0,3);
+    movies.forEach((_,i)=>{
+        const card=document.getElementById('mc'+i);
+        card.classList.remove('recommended');
+        const ss=card.querySelector('.sim-score');
+        if(ss)ss.remove();
+    });
+    topRecs.forEach(m=>{
+        const card=document.getElementById('mc'+m.i);
+        card.classList.add('recommended');
+        card.innerHTML+=`<span class="sim-score">${(m.sim*100).toFixed(0)}%</span>`;
+    });
+    const explain = document.getElementById('rec-explain');
+    explain.innerHTML = `<strong>🤖 Recommendations based on your profile:</strong><br>${topRecs.map(m=>`<strong>${m.emoji} ${m.name}</strong> — similarity: ${(m.sim*100).toFixed(0)}% to your taste profile`).join('<br>')}`;
+    explain.style.display='block';
+    drawFeatureCanvas();
+}
+
+function resetLikes() {
+    likedMovies=[];
+    movies.forEach((_,i)=>{document.getElementById('mc'+i).classList.remove('liked','recommended');const ss=document.getElementById('mc'+i).querySelector('.sim-score');if(ss)ss.remove();});
+    document.getElementById('profileBars').innerHTML='<p style="font-size:0.85em;color:rgba(14,116,144,0.7);">Like some movies above to build your profile...</p>';
+    document.getElementById('rec-explain').style.display='none';
+    drawFeatureCanvas();
+}
+
+// 2D feature canvas
+const cv=document.getElementById('featureCanvas'); const ctx=cv.getContext('2d');
+function drawFeatureCanvas() {
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#f8fafc'; ctx.fillRect(0,0,cv.width,cv.height);
+    const W=cv.width, H=cv.height, pad=60;
+    // axes
+    ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(pad,pad); ctx.lineTo(pad,H-pad); ctx.lineTo(W-pad,H-pad); ctx.stroke();
+    ctx.fillStyle='#64748b'; ctx.font='12px Inter'; ctx.textAlign='center';
+    ctx.fillText('Action →', W/2, H-20);
+    ctx.save(); ctx.translate(18,H/2); ctx.rotate(-Math.PI/2); ctx.fillText('← Sci-Fi', 0, 0); ctx.restore();
+
+    const scaleX=(W-2*pad), scaleY=(H-2*pad);
+    movies.forEach((m,i)=>{
+        const x=pad+m.f[0]*scaleX, y=H-pad-m.f[1]*scaleY;
+        const isLiked=likedMovies.includes(i);
+        const profile=getProfile();
+        const sim=likedMovies.length?cosineSim(profile,m.f):0;
+        ctx.beginPath(); ctx.arc(x,y,isLiked?10:7,0,2*Math.PI);
+        ctx.fillStyle=isLiked?'#059669':sim>0.8?'rgba(8,145,178,0.8)':sim>0.6?'rgba(8,145,178,0.5)':'#94a3b8';
+        ctx.fill(); ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle='#1e293b'; ctx.font='600 11px Inter'; ctx.textAlign='center';
+        ctx.fillText(m.emoji+' '+m.name, x, y-14);
+    });
+    // User profile star
+    if(likedMovies.length) {
+        const profile=getProfile();
+        const px=pad+profile[0]*scaleX, py=H-pad-profile[1]*scaleY;
+        drawStar(px,py,12,'#7c3aed');
+        ctx.fillStyle='#7c3aed'; ctx.font='bold 12px Inter'; ctx.textAlign='center';
+        ctx.fillText('★ Your Profile', px, py-18);
+    }
+}
+
+function drawStar(cx,cy,r,color) {
+    ctx.beginPath();
+    for(let i=0;i<5;i++){
+        const a=Math.PI/2+i*2*Math.PI/5;
+        const x1=cx+r*Math.cos(a), y1=cy-r*Math.sin(a);
+        const a2=a+Math.PI/5;
+        const x2=cx+r*0.4*Math.cos(a2), y2=cy-r*0.4*Math.sin(a2);
+        i===0?ctx.moveTo(x1,y1):ctx.lineTo(x1,y1);
+        ctx.lineTo(x2,y2);
+    }
+    ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+    ctx.strokeStyle='white'; ctx.lineWidth=2; ctx.stroke();
+}
+
+// TF-IDF tags
+const tagsA=['space','astronaut','time-dilation','quantum','love','survival','science','dimension'];
+const tagsB=['space','mars','astronaut','survival','science','botany','humor','rescue'];
+const shared=['space','astronaut','survival','science'];
+document.getElementById('tagA').innerHTML=tagsA.map(t=>`<span style="font-size:0.75em;font-weight:700;padding:3px 10px;border-radius:50px;background:${shared.includes(t)?'#d1fae5':'#f1f5f9'};color:${shared.includes(t)?'#065f46':'#64748b'};border:1px solid ${shared.includes(t)?'#6ee7b7':'#e2e8f0'};">${t}</span>`).join(' ');
+document.getElementById('tagB').innerHTML=tagsB.map(t=>`<span style="font-size:0.75em;font-weight:700;padding:3px 10px;border-radius:50px;background:${shared.includes(t)?'#d1fae5':'#f1f5f9'};color:${shared.includes(t)?'#065f46':'#64748b'};border:1px solid ${shared.includes(t)?'#6ee7b7':'#e2e8f0'};">${t}</span>`).join(' ');
+
+drawFeatureCanvas();
+</script>
 </body>
 </html>
